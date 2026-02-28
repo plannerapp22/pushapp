@@ -5,6 +5,13 @@ export type AuthStackParamList = {
   ContactsSync: undefined
 }
 
+export type HomeStackParamList = {
+  Home: undefined
+  CreatePush: undefined
+  PushDetail: { pushId: string }
+  Chat: { pushId: string }
+}
+
 export type AppTabsParamList = {
   Feed: undefined
   Activity: undefined

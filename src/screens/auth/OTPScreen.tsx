@@ -44,7 +44,7 @@ export default function OTPScreen({ navigation, route }: Props) {
     }
 
     const full = next.join('')
-    if (full.length === 6 && !full.includes('')) {
+    if (full.length === 6 && !next.includes('')) {
       verify(full)
     }
   }
@@ -119,6 +119,16 @@ export default function OTPScreen({ navigation, route }: Props) {
             />
           ))}
         </View>
+
+        {code.length === 6 && !loading && (
+          <TouchableOpacity
+            onPress={() => verify(code)}
+            style={styles.verifyBtn}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.verifyText}>Verify →</Text>
+          </TouchableOpacity>
+        )}
 
         {loading && (
           <Text style={styles.verifying}>Verifying...</Text>
@@ -201,6 +211,19 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     textAlign: 'center',
     marginBottom: spacing.md,
+  },
+  verifyBtn: {
+    backgroundColor: colors.white,
+    borderRadius: 8,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  verifyText: {
+    fontFamily: fonts.monoBold,
+    fontSize: 14,
+    color: colors.black,
+    letterSpacing: 0.5,
   },
   resendBtn: {
     paddingVertical: spacing.sm,
