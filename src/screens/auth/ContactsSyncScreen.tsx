@@ -2,46 +2,89 @@ import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fonts, spacing } from '../../lib/theme'
+import { syncContacts } from '../../lib/contacts'
 
 // This screen appears once after first login.
-// Navigation to AppTabs happens automatically via RootNavigator auth state.
+// Navigation to AppTabs happens automatically via RootNavigator auth state change.
 export default function ContactsSyncScreen() {
-  const [syncing, setSyncing] = useState(false)
+  const [state, setState] = useState<'idle' | 'syncing' | 'done' | 'denied'>('idle')
+  const [matchedCount, setMatchedCount] = useState(0)
 
   const handleSync = async () => {
-    setSyncing(true)
-    // TODO: expo-contacts permission + hash + upload
-    // For now just proceed — auth state change will switch to AppTabs
-    setSyncing(false)
+    setState('syncing')
+    const result = await syncContacts()
+
+    if (!result.permissionGranted) {
+      setState('denied')
+      return
+    }
+
+    setMatchedCount(result.matchedCount)
+    setState('done')
+    // Auth state change drives navigation to AppTabs automatically —
+    // no explicit navigate() needed here.
   }
+
+  // Skip: auth state change will navigate to AppTabs automatically.
+  const handleSkip = () => {}
+
+  const isSyncing = state === 'syncing'
+
+  const iconEmoji = state === 'done' ? '✓' : state === 'denied' ? '✗' : '📒'
+  const iconLabel =
+    state === 'done'
+      ? `${matchedCount} friend${matchedCount !== 1 ? 's' : ''} found.`
+      : state === 'denied'
+      ? 'Permission denied.'
+      : 'Sync once.\nDone.'
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.title}>Find your{'\n'}people.</Text>
         <Text style={styles.subtitle}>
-          See which of your contacts are on Push. We never store or share your contacts.
+          See which of your contacts are on Push. We never store your contacts —
+          only a list of matched users already here.
         </Text>
 
-        <View style={styles.iconBox}>
-          <Text style={styles.icon}>📒</Text>
-          <Text style={styles.iconLabel}>{'Sync once.\nDone.'}</Text>
+        <View style={[styles.iconBox, state === 'done' && styles.iconBoxDone]}>
+          <Text style={[styles.icon, state === 'done' && styles.iconDone]}>{iconEmoji}</Text>
+          <Text style={styles.iconLabel}>{iconLabel}</Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.btnPrimary}
-          onPress={handleSync}
-          disabled={syncing}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.btnPrimaryText}>
-            {syncing ? 'Syncing...' : 'Sync contacts'}
-          </Text>
-        </TouchableOpacity>
+        {state !== 'done' && (
+          <>
+            <TouchableOpacity
+              style={[styles.btnPrimary, isSyncing && styles.btnDisabled]}
+              onPress={handleSync}
+              disabled={isSyncing}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.btnPrimaryText}>
+                {isSyncing ? 'Syncing...' : state === 'denied' ? 'Try again' : 'Sync contacts'}
+              </Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity style={styles.btnGhost} onPress={handleSync} activeOpacity={0.6}>
-          <Text style={styles.btnGhostText}>Skip for now</Text>
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.btnGhost}
+              onPress={handleSkip}
+              disabled={isSyncing}
+              activeOpacity={0.6}
+            >
+              <Text style={styles.btnGhostText}>Skip for now</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+        {state === 'done' && (
+          <TouchableOpacity
+            style={styles.btnPrimary}
+            onPress={handleSkip}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.btnPrimaryText}>Continue →</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </SafeAreaView>
   )
@@ -81,10 +124,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
     alignItems: 'center',
   },
+  iconBoxDone: {
+    borderColor: colors.accent,
+  },
   icon: {
     fontSize: 36,
     opacity: 0.35,
     marginBottom: spacing.sm,
+  },
+  iconDone: {
+    opacity: 1,
+    color: colors.accent,
   },
   iconLabel: {
     fontFamily: fonts.mono,
@@ -104,6 +154,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
     shadowRadius: 16,
+  },
+  btnDisabled: {
+    opacity: 0.5,
   },
   btnPrimaryText: {
     fontFamily: fonts.monoBold,

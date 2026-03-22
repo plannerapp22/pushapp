@@ -173,7 +173,7 @@ export default function HomeScreen({ navigation }: Props) {
       }
     })
 
-    const receivedItems: FeedItem[] = (receivedRes.data ?? [])
+    const receivedItems: FeedItem[] = ((receivedRes.data ?? []) as unknown as ReceivedRow[])
       .filter((row: ReceivedRow) => row.push != null)
       .map((row: ReceivedRow) => {
         const p = row.push
@@ -233,6 +233,13 @@ export default function HomeScreen({ navigation }: Props) {
       {!loading && feed.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyLabel}>no pushes yet.</Text>
+          <TouchableOpacity
+            style={styles.emptyBtn}
+            onPress={() => navigation.navigate('CreatePush')}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.emptyBtnText}>send a push →</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <FlatList
@@ -303,6 +310,21 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.muted,
     letterSpacing: 2,
+    textTransform: 'uppercase',
+    marginBottom: spacing.lg,
+  },
+  emptyBtn: {
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  emptyBtnText: {
+    fontFamily: fonts.monoBold,
+    fontSize: 11,
+    color: colors.accent,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   list: {

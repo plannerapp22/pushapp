@@ -12,6 +12,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { RouteProp } from '@react-navigation/native'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
+import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
 import type { HomeStackParamList } from '../../types/navigation'
 
 type Props = {
@@ -284,13 +285,50 @@ export default function PushDetailScreen({ navigation, route }: Props) {
   const handleRespond = async (response: boolean) => {
     if (!push || !currentUserId) return
     setActionLoading(true)
+
     await supabase
       .from('push_recipients')
       .update({ response, responded_at: new Date().toISOString() })
       .eq('push_id', pushId)
       .eq('recipient_id', currentUserId)
+
+    // Reload locally to reflect the change
     await load()
     setActionLoading(false)
+
+    // Notify the creator — fire and forget
+    notifyCreator({ push, responderId: currentUserId, response })
+  }
+
+  const notifyCreator = async ({
+    push,
+    responderId,
+    response,
+  }: {
+    push: PushData
+    responderId: string
+    response: boolean
+  }) => {
+    // Fetch responder's display name for the notification body
+    const { data: responderProfile } = await supabase
+      .from('profiles')
+      .select('display_name, phone')
+      .eq('id', responderId)
+      .single()
+
+    const responderName =
+      responderProfile?.display_name || responderProfile?.phone || 'someone'
+    const responseWord = response ? 'yes' : 'no'
+
+    const tokens = await getPushTokensForUsers([push.creator_id])
+    if (tokens.length === 0) return
+
+    await sendPushNotification({
+      to: tokens.map((t) => t.token),
+      title: `${responderName} said ${responseWord}.`,
+      body: push.question,
+      data: { pushId },
+    })
   }
 
   const handleStartChat = async () => {

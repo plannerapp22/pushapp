@@ -13,7 +13,12 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.push.app"
+      "bundleIdentifier": "com.push.app",
+      "infoPlist": {
+        "NSContactsUsageDescription": "Push uses your contacts to find which of your friends are already on the app.",
+        "NSUserNotificationsUsageDescription": "Push sends you notifications when someone sends you a push or responds to yours.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,11 +27,32 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.READ_CONTACTS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#e8e030",
+          "sounds": []
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Push uses your contacts to find which of your friends are already on the app."
+        }
+      ]
+    ],
     "extra": {
       "eas": {
         "projectId": "29610115-ca12-4bd5-844e-daa828ff5fc6"

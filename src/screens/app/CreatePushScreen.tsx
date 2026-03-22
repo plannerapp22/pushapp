@@ -8,12 +8,13 @@ import {
   ScrollView,
   Switch,
   Alert,
-  FlatList,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
+import { getMatchedContactIds, hasContactsSynced } from '../../lib/contacts'
+import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
 import type { HomeStackParamList } from '../../types/navigation'
 
 type Props = {
@@ -36,6 +37,7 @@ export default function CreatePushScreen({ navigation }: Props) {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [sending, setSending] = useState(false)
+  const [contactsSynced, setContactsSynced] = useState(false)
   const inputRef = useRef<TextInput>(null)
 
   useEffect(() => {
@@ -49,9 +51,28 @@ export default function CreatePushScreen({ navigation }: Props) {
     } = await supabase.auth.getUser()
     if (!user) return
 
+    const synced = await hasContactsSynced()
+    setContactsSynced(synced)
+
+    if (!synced) {
+      // Contacts not yet synced — show empty list with prompt
+      setProfiles([])
+      return
+    }
+
+    const matchedIds = await getMatchedContactIds()
+
+    if (matchedIds.length === 0) {
+      // Contacts synced but nobody is on Push yet
+      setProfiles([])
+      return
+    }
+
+    // Only show profiles that exist in the user's contacts
     const { data } = await supabase
       .from('profiles')
       .select('id, phone, display_name')
+      .in('id', matchedIds)
       .neq('id', user.id)
       .order('display_name', { ascending: true, nullsFirst: false })
 
@@ -105,7 +126,8 @@ export default function CreatePushScreen({ navigation }: Props) {
       return
     }
 
-    const recipientRows = Array.from(selected).map((recipientId) => ({
+    const recipientIds = Array.from(selected)
+    const recipientRows = recipientIds.map((recipientId) => ({
       push_id: push.id,
       recipient_id: recipientId,
       response: null,
@@ -113,11 +135,38 @@ export default function CreatePushScreen({ navigation }: Props) {
 
     await supabase.from('push_recipients').insert(recipientRows)
 
+    // Send push notifications — fire and forget, non-blocking
+    notifyRecipients({ recipientIds, pushId: push.id, question: question.trim() })
+
     setSending(false)
     navigation.goBack()
   }
 
+  // Fetches Expo tokens for each recipient and sends via Expo Push API
+  const notifyRecipients = async ({
+    recipientIds,
+    pushId,
+    question,
+  }: {
+    recipientIds: string[]
+    pushId: string
+    question: string
+  }) => {
+    const tokens = await getPushTokensForUsers(recipientIds)
+    if (tokens.length === 0) return
+    await sendPushNotification({
+      to: tokens.map((t) => t.token),
+      title: 'new push.',
+      body: question,
+      data: { pushId },
+    })
+  }
+
   const canSend = question.trim().length > 0 && selected.size > 0 && !sending
+
+  const emptyMessage = !contactsSynced
+    ? 'sync contacts in profile to find people'
+    : 'none of your contacts are on push yet.'
 
   return (
     <SafeAreaView style={styles.container}>
@@ -209,7 +258,7 @@ export default function CreatePushScreen({ navigation }: Props) {
 
           {profiles.length === 0 ? (
             <View style={styles.noContacts}>
-              <Text style={styles.noContactsText}>no contacts on push yet.</Text>
+              <Text style={styles.noContactsText}>{emptyMessage}</Text>
             </View>
           ) : (
             profiles.map((p) => {
