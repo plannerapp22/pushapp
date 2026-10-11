@@ -2,6 +2,7 @@ import * as Contacts from 'expo-contacts'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
 import { toE164 } from './phone'
+import { hashPhone } from './hash'
 
 const MATCHED_CONTACTS_KEY = '@push:matched_contact_ids'
 const CONTACTS_SYNCED_KEY = '@push:contacts_synced'
@@ -10,7 +11,7 @@ const CONTACTS_SYNCED_KEY = '@push:contacts_synced'
 // 1. Request permission
 // 2. Read all contacts from device
 // 3. Normalise phone numbers
-// 4. Query Supabase for matching profiles
+// 4. Send hashes to match_contacts (server returns matches only)
 // 5. Persist matched user IDs in AsyncStorage
 export async function syncContacts(): Promise<{
   permissionGranted: boolean
@@ -55,18 +56,17 @@ export async function syncContacts(): Promise<{
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Query Supabase in batches of 100 to stay within URL length limits
-  const batchSize = 100
+  // Send only SHA-256 hashes (never raw numbers). The server returns registered matches
+  // and discards everything else. Batches of 1000 are the server's per-call limit.
+  const hashes = phones.filter((p) => p !== user?.phone && `+${user?.phone}` !== p).map(hashPhone)
+  const batchSize = 1000
   const allMatches: { id: string }[] = []
 
-  for (let i = 0; i < phones.length; i += batchSize) {
-    const batch = phones.slice(i, i + batchSize)
-    const { data: matches } = await supabase
-      .from('profiles')
-      .select('id')
-      .in('phone', batch)
-      .neq('id', user?.id ?? '')
-
+  for (let i = 0; i < hashes.length; i += batchSize) {
+    const { data: matches, error } = await supabase.rpc('match_contacts', {
+      p_hashes: hashes.slice(i, i + batchSize),
+    })
+    if (error) throw error
     if (matches) allMatches.push(...matches)
   }
 
