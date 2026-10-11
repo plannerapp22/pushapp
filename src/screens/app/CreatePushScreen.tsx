@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -8,87 +8,69 @@ import {
   ScrollView,
   Switch,
   Alert,
+  Platform,
 } from 'react-native'
+import DateTimePicker from '@react-native-community/datetimepicker'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
-import { getMatchedContactIds, getMatchedContacts, hasContactsSynced } from '../../lib/contacts'
+import { getDeviceContacts, hasContactsSynced, type DeviceContact } from '../../lib/contacts'
 import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
+import { respondByOptions, eventChips } from '../../lib/pushTimes'
 import type { HomeStackParamList } from '../../types/navigation'
 
 type Props = {
   navigation: NativeStackNavigationProp<HomeStackParamList, 'CreatePush'>
 }
 
-type Profile = {
-  id: string
-  display_name: string | null
-}
-
 const MAX_CHARS = 120
+const MAX_PLACE = 200
+
+const formatWhen = (d: Date) =>
+  d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 export default function CreatePushScreen({ navigation }: Props) {
   const [question, setQuestion] = useState('')
+  const [respondKey, setRespondKey] = useState('24h')
+  const [eventAt, setEventAt] = useState<Date | null>(null)
+  const [showPicker, setShowPicker] = useState(false)
+  const [place, setPlace] = useState('')
   const [capEnabled, setCapEnabled] = useState(false)
   const [capValue, setCapValue] = useState('5')
-  const [expiryEnabled, setExpiryEnabled] = useState(false)
-  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [contacts, setContacts] = useState<DeviceContact[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [sending, setSending] = useState(false)
   const [contactsSynced, setContactsSynced] = useState(false)
   const inputRef = useRef<TextInput>(null)
 
+  const now = useMemo(() => new Date(), [])
+  const respondOptions = useMemo(() => respondByOptions(now), [now])
+  const chips = useMemo(() => eventChips(now), [now])
+
   useEffect(() => {
     setTimeout(() => inputRef.current?.focus(), 150)
-    loadProfiles()
+    ;(async () => {
+      setContactsSynced(await hasContactsSynced())
+      setContacts(await getDeviceContacts())
+    })()
   }, [])
 
-  const loadProfiles = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) return
-
-    const synced = await hasContactsSynced()
-    setContactsSynced(synced)
-
-    if (!synced) {
-      // Contacts not yet synced — show empty list with prompt
-      setProfiles([])
-      return
-    }
-
-    const matchedIds = await getMatchedContactIds()
-
-    if (matchedIds.length === 0) {
-      // Contacts synced but nobody is on Push yet
-      setProfiles([])
-      return
-    }
-
-    // Names come from the server's contact-match result (profiles are not directly readable)
-    const matches = (await getMatchedContacts())
-      .filter((m) => m.id !== user.id)
-      .sort((x, y) => (x.display_name ?? '~').localeCompare(y.display_name ?? '~'))
-
-    setProfiles(matches)
-  }
-
-  const toggleSelect = (id: string) => {
+  const toggleSelect = (key: string) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
   }
 
+  const capNumber = parseInt(capValue, 10)
+  const capValid = !capEnabled || (Number.isFinite(capNumber) && capNumber >= 2)
+  const canSend = question.trim().length > 0 && selected.size > 0 && capValid && !sending
+
   const handleSend = async () => {
-    if (!question.trim() || selected.size === 0) return
+    if (!canSend) return
 
     setSending(true)
     const {
@@ -99,19 +81,17 @@ export default function CreatePushScreen({ navigation }: Props) {
       return
     }
 
-    const expiresAt = expiryEnabled
-      ? new Date(Date.now() + 60 * 60 * 1000).toISOString()
-      : null
-    const cap = capEnabled ? parseInt(capValue, 10) || null : null
+    const respondBy = (respondOptions.find((o) => o.key === respondKey) ?? respondOptions[0]).at
 
     const { data: push, error } = await supabase
       .from('pushes')
       .insert({
         creator_id: user.id,
         question: question.trim(),
-        cap,
-        expires_at: expiresAt,
-        chat_started: false,
+        cap: capEnabled ? capNumber : null,
+        expires_at: respondBy.toISOString(),
+        event_at: eventAt ? eventAt.toISOString() : null,
+        place: place.trim() || null,
       })
       .select()
       .single()
@@ -122,17 +102,15 @@ export default function CreatePushScreen({ navigation }: Props) {
       return
     }
 
-    const recipientIds = Array.from(selected)
-    const recipientRows = recipientIds.map((recipientId) => ({
-      push_id: push.id,
-      recipient_id: recipientId,
-      response: null,
-    }))
-
-    await supabase.from('push_recipients').insert(recipientRows)
-
-    // Send push notifications — fire and forget, non-blocking
-    notifyRecipients({ recipientIds, pushId: push.id, question: question.trim() })
+    // People already on Push get the push directly; the others are invited by link (Invites step).
+    const chosen = contacts.filter((c) => selected.has(c.key))
+    const recipientIds = chosen.filter((c) => c.userId).map((c) => c.userId as string)
+    if (recipientIds.length > 0) {
+      await supabase.from('push_recipients').insert(
+        recipientIds.map((recipientId) => ({ push_id: push.id, recipient_id: recipientId }))
+      )
+      notifyRecipients({ recipientIds, pushId: push.id, question: question.trim() })
+    }
 
     setSending(false)
     navigation.goBack()
@@ -158,11 +136,19 @@ export default function CreatePushScreen({ navigation }: Props) {
     })
   }
 
-  const canSend = question.trim().length > 0 && selected.size > 0 && !sending
-
   const emptyMessage = !contactsSynced
     ? 'sync contacts in profile to find people'
-    : 'none of your contacts are on push yet.'
+    : 'no contacts found on this phone.'
+
+  const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) => (
+    <TouchableOpacity
+      style={[styles.chip, active && styles.chipActive]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </TouchableOpacity>
+  )
 
   return (
     <SafeAreaView style={styles.container}>
@@ -171,11 +157,7 @@ export default function CreatePushScreen({ navigation }: Props) {
           <Text style={styles.cancel}>cancel</Text>
         </TouchableOpacity>
         <Text style={styles.title}>new push.</Text>
-        <TouchableOpacity
-          onPress={handleSend}
-          disabled={!canSend}
-          activeOpacity={0.8}
-        >
+        <TouchableOpacity onPress={handleSend} disabled={!canSend} activeOpacity={0.8}>
           <Text style={[styles.send, !canSend && styles.sendDisabled]}>
             {sending ? 'sending...' : 'send →'}
           </Text>
@@ -183,7 +165,6 @@ export default function CreatePushScreen({ navigation }: Props) {
       </View>
 
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
-        {/* Question input */}
         <View style={styles.section}>
           <TextInput
             ref={inputRef}
@@ -202,33 +183,69 @@ export default function CreatePushScreen({ navigation }: Props) {
           </Text>
         </View>
 
-        {/* Options */}
         <View style={styles.optionSection}>
-          <Text style={styles.sectionLabel}>options</Text>
-
-          <View style={styles.optionRow}>
-            <View style={styles.optionLeft}>
-              <Text style={styles.optionTitle}>expire in 1 hour</Text>
-              <Text style={styles.optionSub}>push closes automatically</Text>
-            </View>
-            <Switch
-              value={expiryEnabled}
-              onValueChange={setExpiryEnabled}
-              trackColor={{ false: colors.dim, true: colors.accent }}
-              thumbColor={colors.white}
-              ios_backgroundColor={colors.dim}
-            />
+          <Text style={styles.sectionLabel}>respond by</Text>
+          <View style={styles.chipRow}>
+            {respondOptions.map((o) => (
+              <Chip key={o.key} label={o.label} active={respondKey === o.key} onPress={() => setRespondKey(o.key)} />
+            ))}
           </View>
 
-          <View style={[styles.optionRow, styles.optionRowLast]}>
+          <Text style={[styles.sectionLabel, styles.sectionGap]}>when (optional)</Text>
+          <View style={styles.chipRow}>
+            {chips.map((c) => (
+              <Chip
+                key={c.key}
+                label={c.label}
+                active={eventAt?.getTime() === c.at.getTime()}
+                onPress={() => setEventAt(eventAt?.getTime() === c.at.getTime() ? null : c.at)}
+              />
+            ))}
+            <Chip label="pick a time" active={false} onPress={() => setShowPicker(true)} />
+          </View>
+          {eventAt && (
+            <TouchableOpacity onPress={() => setEventAt(null)} activeOpacity={0.7}>
+              <Text style={styles.whenText}>{formatWhen(eventAt)}  ✕</Text>
+            </TouchableOpacity>
+          )}
+          {showPicker && (
+            <DateTimePicker
+              value={eventAt ?? now}
+              mode="datetime"
+              minimumDate={now}
+              display={Platform.OS === 'ios' ? 'inline' : 'default'}
+              themeVariant="dark"
+              onChange={(_, d) => {
+                if (Platform.OS !== 'ios') setShowPicker(false)
+                if (d) setEventAt(d)
+              }}
+            />
+          )}
+          {showPicker && Platform.OS === 'ios' && (
+            <TouchableOpacity onPress={() => setShowPicker(false)} activeOpacity={0.7}>
+              <Text style={styles.whenText}>done</Text>
+            </TouchableOpacity>
+          )}
+
+          <Text style={[styles.sectionLabel, styles.sectionGap]}>where (optional)</Text>
+          <TextInput
+            style={styles.placeInput}
+            value={place}
+            onChangeText={(t) => setPlace(t.slice(0, MAX_PLACE))}
+            placeholder="e.g. the local"
+            placeholderTextColor={colors.subtle}
+            returnKeyType="done"
+          />
+
+          <View style={[styles.optionRow, styles.optionRowLast, styles.sectionGap]}>
             <View style={styles.optionLeft}>
-              <Text style={styles.optionTitle}>cap responses</Text>
-              <Text style={styles.optionSub}>lock after N yes responses</Text>
+              <Text style={styles.optionTitle}>limit spots</Text>
+              <Text style={styles.optionSub}>max people going, including you</Text>
             </View>
             <View style={styles.capRight}>
               {capEnabled && (
                 <TextInput
-                  style={styles.capInput}
+                  style={[styles.capInput, !capValid && styles.capInvalid]}
                   value={capValue}
                   onChangeText={(t) => setCapValue(t.replace(/\D/g, '').slice(0, 3))}
                   keyboardType="number-pad"
@@ -246,38 +263,31 @@ export default function CreatePushScreen({ navigation }: Props) {
           </View>
         </View>
 
-        {/* Recipient picker */}
         <View style={styles.recipientSection}>
           <Text style={styles.sectionLabel}>
             to{selected.size > 0 ? ` · ${selected.size} selected` : ''}
           </Text>
 
-          {profiles.length === 0 ? (
+          {contacts.length === 0 ? (
             <View style={styles.noContacts}>
               <Text style={styles.noContactsText}>{emptyMessage}</Text>
             </View>
           ) : (
-            profiles.map((p) => {
-              const isSelected = selected.has(p.id)
+            contacts.map((c) => {
+              const isSelected = selected.has(c.key)
               return (
                 <TouchableOpacity
-                  key={p.id}
+                  key={c.key}
                   style={[styles.contactRow, isSelected && styles.contactRowSelected]}
-                  onPress={() => toggleSelect(p.id)}
+                  onPress={() => toggleSelect(c.key)}
                   activeOpacity={0.7}
                 >
                   <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
                     {isSelected && <Text style={styles.checkmark}>✓</Text>}
                   </View>
-                  <View>
-                    {p.display_name ? (
-                      <>
-                        <Text style={styles.contactName}>{p.display_name}</Text>
-                        <Text style={styles.contactPhone}>{'Push user'}</Text>
-                      </>
-                    ) : (
-                      <Text style={styles.contactName}>{'Push user'}</Text>
-                    )}
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.contactName}>{c.name}</Text>
+                    <Text style={styles.contactPhone}>{c.userId ? 'on push' : 'invite'}</Text>
                   </View>
                 </TouchableOpacity>
               )
@@ -470,5 +480,51 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.muted,
     marginTop: 2,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: spacing.sm,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  chipText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  chipTextActive: {
+    color: colors.black,
+  },
+  sectionGap: {
+    marginTop: spacing.lg,
+  },
+  whenText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.accent,
+    marginTop: spacing.sm,
+  },
+  placeInput: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: 8,
+    marginTop: spacing.sm,
+  },
+  capInvalid: {
+    borderColor: '#ff5c5c',
   },
 })

@@ -15,6 +15,7 @@
     "@expo/metro-runtime": "~6.1.2",
     "@noble/hashes": "^2.4.0",
     "@react-native-async-storage/async-storage": "^2.0.0",
+    "@react-native-community/datetimepicker": "8.4.4",
     "@react-navigation/bottom-tabs": "^7.2.0",
     "@react-navigation/native": "^7.0.14",
     "@react-navigation/native-stack": "^7.2.0",

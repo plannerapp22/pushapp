@@ -51,7 +51,8 @@
         {
           "contactsPermission": "Push uses your contacts to find which of your friends are already on the app."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "eas": {
