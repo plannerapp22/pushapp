@@ -42,3 +42,10 @@ indexes were not captured; check them when the live project is next reachable.
 
 ## Not verified
 The `auth.users` -> `handle_new_user` trigger is assumed (outside the queried schema).
+
+## Status after migration 20261012020000 (local only, not yet applied to live)
+Fixed and covered by `supabase/tests/database/schema_rls.test.sql`: #1 phone enumeration,
+#2 phone rewrite, #3 re-pointing recipient rows, #5 forged Yes, #6 recursion, #8 required expiry,
+#9 search_path, #10 indexes. Still open: #4 server-side expiry/cap on answers and #7 Yes-name
+visibility (respond_to_push and visibility steps); #11 blocks; #12 dashboard checks.
+Applying this to the live project is a deliberate step that needs Ben's go-ahead.

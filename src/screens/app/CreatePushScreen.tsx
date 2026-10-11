@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
-import { getMatchedContactIds, hasContactsSynced } from '../../lib/contacts'
+import { getMatchedContactIds, getMatchedContacts, hasContactsSynced } from '../../lib/contacts'
 import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
 import type { HomeStackParamList } from '../../types/navigation'
 
@@ -23,7 +23,6 @@ type Props = {
 
 type Profile = {
   id: string
-  phone: string
   display_name: string | null
 }
 
@@ -68,15 +67,12 @@ export default function CreatePushScreen({ navigation }: Props) {
       return
     }
 
-    // Only show profiles that exist in the user's contacts
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, phone, display_name')
-      .in('id', matchedIds)
-      .neq('id', user.id)
-      .order('display_name', { ascending: true, nullsFirst: false })
+    // Names come from the server's contact-match result (profiles are not directly readable)
+    const matches = (await getMatchedContacts())
+      .filter((m) => m.id !== user.id)
+      .sort((x, y) => (x.display_name ?? '~').localeCompare(y.display_name ?? '~'))
 
-    setProfiles(data ?? [])
+    setProfiles(matches)
   }
 
   const toggleSelect = (id: string) => {
@@ -277,10 +273,10 @@ export default function CreatePushScreen({ navigation }: Props) {
                     {p.display_name ? (
                       <>
                         <Text style={styles.contactName}>{p.display_name}</Text>
-                        <Text style={styles.contactPhone}>{p.phone}</Text>
+                        <Text style={styles.contactPhone}>{'Push user'}</Text>
                       </>
                     ) : (
-                      <Text style={styles.contactName}>{p.phone}</Text>
+                      <Text style={styles.contactName}>{'Push user'}</Text>
                     )}
                   </View>
                 </TouchableOpacity>

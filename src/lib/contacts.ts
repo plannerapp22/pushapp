@@ -5,6 +5,7 @@ import { toE164 } from './phone'
 import { hashPhone } from './hash'
 
 const MATCHED_CONTACTS_KEY = '@push:matched_contact_ids'
+const MATCHED_PROFILES_KEY = '@push:matched_contact_profiles'
 const CONTACTS_SYNCED_KEY = '@push:contacts_synced'
 
 // ─── Core sync ───────────────────────────────────────────────────────────────
@@ -60,7 +61,7 @@ export async function syncContacts(): Promise<{
   // and discards everything else. Batches of 1000 are the server's per-call limit.
   const hashes = phones.filter((p) => p !== user?.phone && `+${user?.phone}` !== p).map(hashPhone)
   const batchSize = 1000
-  const allMatches: { id: string }[] = []
+  const allMatches: { id: string; display_name: string | null }[] = []
 
   for (let i = 0; i < hashes.length; i += batchSize) {
     const { data: matches, error } = await supabase.rpc('match_contacts', {
@@ -75,11 +76,23 @@ export async function syncContacts(): Promise<{
   // Persist to AsyncStorage
   await AsyncStorage.setItem(CONTACTS_SYNCED_KEY, 'true')
   await AsyncStorage.setItem(MATCHED_CONTACTS_KEY, JSON.stringify(matchedIds))
+  await AsyncStorage.setItem(MATCHED_PROFILES_KEY, JSON.stringify(allMatches))
 
   return { permissionGranted: true, matchedCount: matchedIds.length, matchedIds }
 }
 
 // ─── Read helpers ─────────────────────────────────────────────────────────────
+// Matched contacts as returned by the server (id + name). Profiles of non-participants are
+// not readable directly, so this is the only source of names before a push is shared.
+export async function getMatchedContacts(): Promise<{ id: string; display_name: string | null }[]> {
+  try {
+    const raw = await AsyncStorage.getItem(MATCHED_PROFILES_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
 export async function getMatchedContactIds(): Promise<string[]> {
   try {
     const raw = await AsyncStorage.getItem(MATCHED_CONTACTS_KEY)
