@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { supabase } from '../../lib/supabase'
+import { toE164 } from '../../lib/phone'
 import { colors, fonts, spacing } from '../../lib/theme'
 import type { AuthStackParamList } from '../../types/navigation'
 
@@ -20,22 +21,15 @@ type Props = {
   navigation: NativeStackNavigationProp<AuthStackParamList, 'Phone'>
 }
 
-function toE164(input: string): string {
-  const digits = input.replace(/\D/g, '')
-  if (digits.startsWith('61')) return '+' + digits
-  if (digits.startsWith('0')) return '+61' + digits.slice(1)
-  return '+61' + digits
-}
-
 export default function PhoneScreen({ navigation }: Props) {
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const digits = phone.replace(/\D/g, '')
-  const isValid = digits.length >= 9
+  const formatted = toE164(phone)
+  const isValid = formatted !== null
 
   const handleSendCode = async () => {
-    const formatted = toE164(phone)
+    if (!formatted) return
     setLoading(true)
     const { error } = await supabase.auth.signInWithOtp({ phone: formatted })
     setLoading(false)

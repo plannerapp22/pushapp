@@ -1,36 +1,10 @@
 import * as Contacts from 'expo-contacts'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
+import { toE164 } from './phone'
 
 const MATCHED_CONTACTS_KEY = '@push:matched_contact_ids'
 const CONTACTS_SYNCED_KEY = '@push:contacts_synced'
-
-// ─── Phone normalisation ─────────────────────────────────────────────────────
-// Converts whatever format the phone book gives us into E164 (+XXXXXXXXXXX).
-// Assumes Australia (+61) as the default country for local numbers.
-// Expand this list as you add more countries.
-function normalizePhone(raw: string): string | null {
-  // Strip everything except digits and a leading +
-  let cleaned = raw.replace(/[^\d+]/g, '').trim()
-  if (!cleaned) return null
-
-  if (cleaned.startsWith('+')) {
-    // Already has country code — keep as-is, but must have enough digits
-    return cleaned.length >= 8 ? cleaned : null
-  }
-
-  // Australian local mobile: 04XX XXX XXX → strip leading 0, prepend +61
-  if (cleaned.startsWith('0') && cleaned.length === 10) {
-    return `+61${cleaned.slice(1)}`
-  }
-
-  // 9-digit number without leading 0 (e.g. stored as 4XXXXXXXX)
-  if (cleaned.length === 9) {
-    return `+61${cleaned}`
-  }
-
-  return null
-}
 
 // ─── Core sync ───────────────────────────────────────────────────────────────
 // 1. Request permission
@@ -64,7 +38,7 @@ export async function syncContacts(): Promise<{
   const phoneSet = new Set<string>()
   for (const contact of data) {
     for (const ph of contact.phoneNumbers ?? []) {
-      const normalised = normalizePhone(ph.number ?? '')
+      const normalised = toE164(ph.number ?? '')
       if (normalised) phoneSet.add(normalised)
     }
   }
