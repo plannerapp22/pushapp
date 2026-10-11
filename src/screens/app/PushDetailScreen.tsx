@@ -40,6 +40,13 @@ type PushData = {
   push_recipients: Recipient[]
 }
 
+const ANSWER_ERRORS: Record<string, string> = {
+  full: 'All the spots are taken, so you cannot say yes. You can still say no.',
+  expired: 'The respond-by time has passed.',
+  cancelled: 'The organiser cancelled this push.',
+  not_invited: 'You were not invited to this push.',
+}
+
 function isExpired(expiresAt: string | null): boolean {
   if (!expiresAt) return false
   return new Date(expiresAt) < new Date()
@@ -286,11 +293,14 @@ export default function PushDetailScreen({ navigation, route }: Props) {
     if (!push || !currentUserId) return
     setActionLoading(true)
 
-    await supabase
-      .from('push_recipients')
-      .update({ response, responded_at: new Date().toISOString() })
-      .eq('push_id', pushId)
-      .eq('recipient_id', currentUserId)
+    const { error } = await supabase.rpc('respond_to_push', { p_push: pushId, p_answer: response })
+    if (error) {
+      const reason = ANSWER_ERRORS[error.message] ?? 'Something went wrong. Try again.'
+      Alert.alert(error.message === 'full' ? 'Full' : 'Cannot answer', reason)
+      await load()
+      setActionLoading(false)
+      return
+    }
 
     // Reload locally to reflect the change
     await load()

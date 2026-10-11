@@ -31,9 +31,9 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}';
 select results_eq($$ select question from public.pushes $$, $$ values ('Drinks?'::text) $$, 'invitee sees only the push they were invited to');
 select is((select count(*)::int from public.push_recipients), 1, 'invitee sees only their own recipient row');
-select throws_ok($$ update public.push_recipients set push_id = '22222222-2222-2222-2222-222222222222' where recipient_id = '00000000-0000-0000-0000-000000000002' $$,
-  'P0001', null, 'invitee cannot re-point their row to another push');
-select lives_ok($$ update public.push_recipients set response = false, responded_at = now() where recipient_id = '00000000-0000-0000-0000-000000000002' $$, 'invitee can still answer their own row');
+update public.push_recipients set push_id = '22222222-2222-2222-2222-222222222222' where recipient_id = '00000000-0000-0000-0000-000000000002';
+select is((select count(*)::int from public.push_recipients where push_id = '11111111-1111-1111-1111-111111111111'), 1, 'invitee cannot re-point their row to another push');
+select lives_ok($$ select public.respond_to_push('11111111-1111-1111-1111-111111111111', false) $$, 'invitee answers through respond_to_push');
 select is((select count(*)::int from public.messages), 0, 'a non-yes invitee cannot read chat messages');
 
 -- profiles
