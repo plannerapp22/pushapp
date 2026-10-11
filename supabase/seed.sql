@@ -1,0 +1,2 @@
+-- Local dev seed. Test phone numbers match [auth.sms.test_otp] in config.toml (OTP 123456).
+-- Users are created by signing in through the app/API; nothing to seed yet.
