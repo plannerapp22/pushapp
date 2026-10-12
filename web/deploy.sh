@@ -11,10 +11,10 @@ npx netlify sites:create --name "$SITE_NAME" --disable-linking >/dev/null 2>&1 |
 npx netlify link --name "$SITE_NAME" >/dev/null
 
 read -rs -p "Paste the Supabase service_role key (hidden), then Enter: " KEY; echo
-npx netlify env:set SUPABASE_URL "$SUPABASE_URL" >/dev/null
-npx netlify env:set SUPABASE_SERVICE_ROLE_KEY "$KEY" --secret >/dev/null
-npx netlify env:set IP_HASH_SALT "$(openssl rand -hex 24)" --secret >/dev/null
-npx netlify env:set APP_INSTALL_URL "" >/dev/null
+npx netlify env:set SUPABASE_URL "$SUPABASE_URL" --context production >/dev/null
+npx netlify env:set SUPABASE_SERVICE_ROLE_KEY "$KEY" --secret --context production >/dev/null
+npx netlify env:set IP_HASH_SALT "$(openssl rand -hex 24)" --secret --context production >/dev/null
+npx netlify env:set APP_INSTALL_URL "https://testflight.apple.com" --context production >/dev/null
 unset KEY
 
 npm install --silent

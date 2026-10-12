@@ -32,7 +32,8 @@ export async function rpc(env, fn, args) {
     headers: {
       'content-type': 'application/json',
       apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      // Old-style keys are JWTs and go in Authorization too; new sb_secret_ keys go in apikey only.
+      ...(env.SUPABASE_SERVICE_ROLE_KEY.startsWith('eyJ') ? { authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` } : {}),
     },
     body: JSON.stringify(args),
   })
