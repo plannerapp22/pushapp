@@ -46,3 +46,7 @@ yarn-error.*
 # supabase local state
 supabase/.temp/
 supabase/.branches/
+
+# Local Netlify folder
+.netlify
+.vercel

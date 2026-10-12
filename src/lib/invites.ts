@@ -3,7 +3,7 @@ import * as SMS from 'expo-sms'
 import { buildInviteMessage, pushLink } from './inviteMessage'
 
 // Where the web response page lives (Netlify). Set in .env; see .env.example.
-export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? 'https://push-app.netlify.app'
+export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? 'https://push-web-blush.vercel.app'
 // Where people install the app (TestFlight public link now, App Store later). Setting, not hard-coded.
 export const APP_INSTALL_URL = process.env.EXPO_PUBLIC_APP_INSTALL_URL ?? ''
 
