@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
-import { getDeviceContacts, hasContactsSynced, type DeviceContact } from '../../lib/contacts'
+import { getDeviceContacts, hasContactsSynced, refreshContactsIfStale, type DeviceContact } from '../../lib/contacts'
 import { inviteBySms } from '../../lib/invites'
 import { respondByOptions, eventChips } from '../../lib/pushTimes'
 import type { HomeStackParamList } from '../../types/navigation'
@@ -52,6 +52,8 @@ export default function CreatePushScreen({ navigation }: Props) {
     setTimeout(() => inputRef.current?.focus(), 150)
     ;(async () => {
       setContactsSynced(await hasContactsSynced())
+      setContacts(await getDeviceContacts())
+      await refreshContactsIfStale()
       setContacts(await getDeviceContacts())
     })()
   }, [])

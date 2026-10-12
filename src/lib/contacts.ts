@@ -7,6 +7,8 @@ import { hashPhone } from './hash'
 const CONTACT_LIST_KEY = '@push:contact_list'
 const MATCHED_CONTACTS_KEY = '@push:matched_contact_ids'
 const CONTACTS_SYNCED_KEY = '@push:contacts_synced'
+const LAST_SYNC_KEY = '@push:contacts_last_sync'
+const RESYNC_AFTER_MS = 60 * 60 * 1000 // at most once an hour (the server limits lookups)
 
 // One row per phone-book person, stored on this device only.
 // userId is set when that person is on Push (the server told us), otherwise null = "invite".
@@ -71,6 +73,7 @@ export async function syncContacts(): Promise<{
     .sort((a, b) => a.name.localeCompare(b.name))
   const matchedIds = list.filter((c) => c.userId).map((c) => c.userId as string)
 
+  await AsyncStorage.setItem(LAST_SYNC_KEY, String(Date.now()))
   await AsyncStorage.setItem(CONTACTS_SYNCED_KEY, 'true')
   await AsyncStorage.setItem(CONTACT_LIST_KEY, JSON.stringify(list))
   await AsyncStorage.setItem(MATCHED_CONTACTS_KEY, JSON.stringify(matchedIds))
@@ -102,5 +105,20 @@ export async function hasContactsSynced(): Promise<boolean> {
     return (await AsyncStorage.getItem(CONTACTS_SYNCED_KEY)) === 'true'
   } catch {
     return false
+  }
+}
+
+// Quietly refresh the list if it is stale, so friends who just joined show as "on push".
+// Only runs when contacts permission was already granted (never prompts).
+export async function refreshContactsIfStale(): Promise<void> {
+  try {
+    if (!(await hasContactsSynced())) return
+    const { status } = await Contacts.getPermissionsAsync()
+    if (status !== 'granted') return
+    const last = Number((await AsyncStorage.getItem(LAST_SYNC_KEY)) ?? 0)
+    if (Date.now() - last < RESYNC_AFTER_MS) return
+    await syncContacts()
+  } catch {
+    // best effort: keep showing the saved list
   }
 }
