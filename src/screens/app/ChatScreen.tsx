@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Alert,
   StyleSheet,
   FlatList,
   KeyboardAvoidingView,
@@ -14,6 +15,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { RouteProp } from '@react-navigation/native'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
+import { blockUser, reportUser } from '../../lib/safety'
 import type { HomeStackParamList } from '../../types/navigation'
 
 type Props = {
@@ -127,6 +129,37 @@ export default function ChatScreen({ navigation, route }: Props) {
     setSending(false)
   }
 
+  const onMessageMenu = (m: Message, name: string) => {
+    Alert.alert(name, undefined, [
+      {
+        text: 'Report message',
+        onPress: () =>
+          Alert.alert('Why are you reporting this?', undefined, [
+            ...['Spam', 'Harassment or abuse', 'Something else'].map((reason) => ({
+              text: reason,
+              onPress: async () => {
+                const ok = await reportUser({ targetUserId: m.sender_id, messageId: m.id, reason })
+                Alert.alert(ok ? 'Reported' : 'Could not report', ok ? 'Thanks. We will take a look.' : 'Please try again.')
+              },
+            })),
+            { text: 'Cancel', style: 'cancel' as const },
+          ]),
+      },
+      {
+        text: `Block ${name}`,
+        style: 'destructive',
+        onPress: async () => {
+          const ok = await blockUser(m.sender_id)
+          if (ok) {
+            setMessages((prev) => prev.filter((x) => x.sender_id !== m.sender_id))
+            Alert.alert('Blocked', `You will no longer see messages from ${name}.`)
+          }
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ])
+  }
+
   const renderMessage = ({ item, index }: { item: Message; index: number }) => {
     if (item.kind === 'system') {
       return (
@@ -147,11 +180,16 @@ export default function ChatScreen({ navigation, route }: Props) {
         {showSender && !isMe && (
           <Text style={styles.msgSender}>{senderName}</Text>
         )}
-        <View style={[styles.bubble, isMe && styles.bubbleMe]}>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          disabled={isMe}
+          onLongPress={() => onMessageMenu(item, senderName)}
+          style={[styles.bubble, isMe && styles.bubbleMe]}
+        >
           <Text style={[styles.bubbleText, isMe && styles.bubbleTextMe]}>
             {item.content}
           </Text>
-        </View>
+        </TouchableOpacity>
         <Text style={[styles.msgTime, isMe && styles.msgTimeMe]}>
           {formatTime(item.created_at)}
         </Text>
