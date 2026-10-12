@@ -1,0 +1,6 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+# Environment variables to set in Netlify (never commit values):
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, IP_HASH_SALT, APP_INSTALL_URL
