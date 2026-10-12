@@ -74,14 +74,12 @@ function timeAgo(iso: string): string {
 function SenderView({
   push,
   responses,
-  onStartChat,
   onOpenChat,
   loading,
   navigation,
 }: {
   push: PushData
   responses: Responses | null
-  onStartChat: () => void
   onOpenChat: () => void
   loading: boolean
   navigation: Props['navigation']
@@ -152,24 +150,20 @@ function SenderView({
           </View>
         )}
         ListFooterComponent={() =>
-          yesCount > 0 ? (
+          push.chat_started ? (
             <View style={styles.chatButtonWrapper}>
               <TouchableOpacity
                 style={styles.chatButton}
-                onPress={push.chat_started ? onOpenChat : onStartChat}
+                onPress={onOpenChat}
                 disabled={loading}
                 activeOpacity={0.85}
               >
-                <Text style={styles.chatButtonText}>
-                  {loading
-                    ? 'loading...'
-                    : push.chat_started
-                    ? 'open chat →'
-                    : 'start chat →'}
-                </Text>
+                <Text style={styles.chatButtonText}>{loading ? 'loading...' : 'open chat →'}</Text>
               </TouchableOpacity>
             </View>
-          ) : null
+          ) : (
+            <Text style={styles.sentBy}>chat opens when the first person says yes.</Text>
+          )
         }
         contentContainerStyle={styles.listContent}
       />
@@ -358,15 +352,6 @@ export default function PushDetailScreen({ navigation, route }: Props) {
     })
   }
 
-  const handleStartChat = async () => {
-    if (!push) return
-    setActionLoading(true)
-    await supabase.from('pushes').update({ chat_started: true }).eq('id', pushId)
-    await load()
-    setActionLoading(false)
-    navigation.navigate('Chat', { pushId })
-  }
-
   const handleOpenChat = () => {
     navigation.navigate('Chat', { pushId })
   }
@@ -396,7 +381,6 @@ export default function PushDetailScreen({ navigation, route }: Props) {
       <SenderView
         push={push}
         responses={responses}
-        onStartChat={handleStartChat}
         onOpenChat={handleOpenChat}
         loading={actionLoading}
         navigation={navigation}

@@ -26,6 +26,7 @@ type Message = {
   push_id: string
   sender_id: string
   content: string
+  kind: 'user' | 'system'
   created_at: string
   sender: { phone: string; display_name: string | null }
 }
@@ -114,6 +115,13 @@ export default function ChatScreen({ navigation, route }: Props) {
   }
 
   const renderMessage = ({ item, index }: { item: Message; index: number }) => {
+    if (item.kind === 'system') {
+      return (
+        <View style={{ alignItems: 'center', paddingVertical: 6 }}>
+          <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.muted }}>{item.content}</Text>
+        </View>
+      )
+    }
     const isMe = item.sender_id === currentUserId
     const prev = index > 0 ? messages[index - 1] : null
     const showSender =
