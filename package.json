@@ -25,6 +25,7 @@
     "expo-font": "~14.0.11",
     "expo-notifications": "~0.32.16",
     "expo-secure-store": "~15.0.8",
+    "expo-sms": "~14.0.8",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "libphonenumber-js": "^1.13.15",

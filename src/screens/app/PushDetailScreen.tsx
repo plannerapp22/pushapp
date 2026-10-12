@@ -14,6 +14,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { RouteProp } from '@react-navigation/native'
 import { supabase } from '../../lib/supabase'
 import DateTimePicker from '@react-native-community/datetimepicker'
+import { shareInvite } from '../../lib/invites'
 import { eventChips } from '../../lib/pushTimes'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
 import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
@@ -48,6 +49,7 @@ type PushData = {
   event_at: string | null
   place: string | null
   status: 'active' | 'cancelled'
+  share_token: string
   chat_started: boolean
   created_at: string
   creator: { phone: string; display_name: string | null }
@@ -109,6 +111,9 @@ function EditPanel({
       <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
         <TouchableOpacity onPress={() => setOpen(true)}>
           <Text style={styles.recipientResponse}>edit time / place</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => shareInvite({ senderName: null, question: push.question, shareToken: push.share_token })}>
+          <Text style={styles.recipientResponse}>share link</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onCancelPush} disabled={busy}>
           <Text style={[styles.recipientResponse, { color: '#ff5c5c' }]}>cancel push</Text>
