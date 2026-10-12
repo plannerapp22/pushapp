@@ -5,7 +5,7 @@
 2. **Bundle ID decision** before the first build. Currently `com.push.app`; it is awkward to change later.
    Apple bundle IDs are global, so `com.push.app` may already be taken: a personal one such as
    `com.<yourname>.push` is safer.
-3. **Support/complaints email address** - replace `SUPPORT_EMAIL_TODO` in `web/public/privacy.html`
+3. ~~Support email~~ done: ben@haveaplan.xyz
    and set `EXPO_PUBLIC_SUPPORT_EMAIL` in `.env` / EAS.
 4. **Netlify site** (needs your login) and the four environment variables in `web/README.md`.
 5. **Supabase live project**: apply the migrations (see below), set `notify_url` / `service_key` in
