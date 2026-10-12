@@ -15,8 +15,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.push.app",
       "infoPlist": {
-        "NSContactsUsageDescription": "Push uses your contacts to find which of your friends are already on the app.",
-        "NSUserNotificationsUsageDescription": "Push sends you notifications when someone sends you a push or responds to yours.",
+        "NSContactsUsageDescription": "Push checks which of your contacts are already on Push. Phone numbers are scrambled (hashed) on your phone before they are sent, and we don't keep your address book.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -49,7 +48,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Push uses your contacts to find which of your friends are already on the app."
+          "contactsPermission": "Push checks which of your contacts are already on Push. Phone numbers are scrambled (hashed) on your phone before they are sent, and we don't keep your address book."
         }
       ],
       "@react-native-community/datetimepicker"
