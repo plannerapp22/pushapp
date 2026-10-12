@@ -16,6 +16,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
 import { getDeviceContacts, hasContactsSynced, refreshContactsIfStale, type DeviceContact } from '../../lib/contacts'
+import { hashPhone } from '../../lib/hash'
 import { inviteBySms } from '../../lib/invites'
 import { respondByOptions, eventChips } from '../../lib/pushTimes'
 import type { HomeStackParamList } from '../../types/navigation'
@@ -116,6 +117,8 @@ export default function CreatePushScreen({ navigation }: Props) {
     // People not on Push get a link, sent from this phone's own SMS composer.
     const invitePhones = chosen.filter((c) => !c.userId).map((c) => c.phone)
     if (invitePhones.length > 0) {
+      // So the push is waiting for them when they sign up (only scrambled numbers are stored).
+      await supabase.rpc('invite_phones', { p_push: push.id, p_hashes: invitePhones.map(hashPhone) })
       const { data: me } = await supabase.from('profiles').select('display_name').eq('id', user.id).single()
       await inviteBySms({
         phones: invitePhones,
