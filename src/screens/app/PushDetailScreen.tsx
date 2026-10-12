@@ -28,6 +28,13 @@ type Recipient = {
   profile: { phone: string; display_name: string | null }
 }
 
+type Responses = {
+  going: number // Yes count including the organiser
+  yes: { id: string; name: string }[]
+  no: { id: string; name: string }[] | null // organiser only
+  pending: number
+}
+
 type PushData = {
   id: string
   creator_id: string
@@ -66,24 +73,30 @@ function timeAgo(iso: string): string {
 
 function SenderView({
   push,
-  recipients,
+  responses,
   onStartChat,
   onOpenChat,
   loading,
   navigation,
 }: {
   push: PushData
-  recipients: Recipient[]
+  responses: Responses | null
   onStartChat: () => void
   onOpenChat: () => void
   loading: boolean
   navigation: Props['navigation']
 }) {
-  const yesCount = recipients.filter((r) => r.response === true).length
-  const noCount = recipients.filter((r) => r.response === false).length
-  const pendingCount = recipients.filter((r) => r.response === null).length
+  const yesList = responses?.yes ?? []
+  const noList = responses?.no ?? []
+  const yesCount = yesList.length
+  const noCount = noList.length
+  const pendingCount = responses?.pending ?? 0
+  const rows = [
+    ...yesList.map((r) => ({ ...r, response: true })),
+    ...noList.map((r) => ({ ...r, response: false })),
+  ]
   const expired = isExpired(push.expires_at)
-  const capped = push.cap !== null && yesCount >= push.cap
+  const capped = push.cap !== null && (responses?.going ?? 1) >= push.cap
 
   return (
     <SafeAreaView style={styles.container}>
@@ -95,7 +108,7 @@ function SenderView({
       </View>
 
       <FlatList
-        data={recipients}
+        data={rows}
         keyExtractor={(r) => r.id}
         ListHeaderComponent={() => (
           <>
@@ -128,25 +141,16 @@ function SenderView({
             <Text style={styles.listLabel}>responses</Text>
           </>
         )}
-        renderItem={({ item: r }) => {
-          const name = r.profile?.display_name || r.profile?.phone || '—'
-          const responseColor =
-            r.response === true
-              ? colors.accent
-              : r.response === false
-              ? colors.muted
-              : colors.subtle
-          const responseText =
-            r.response === true ? 'yes' : r.response === false ? 'no' : '—'
-          return (
-            <View style={styles.recipientRow}>
-              <Text style={styles.recipientName}>{name}</Text>
-              <Text style={[styles.recipientResponse, { color: responseColor }]}>
-                {responseText}
-              </Text>
-            </View>
-          )
-        }}
+        renderItem={({ item: r }) => (
+          <View style={styles.recipientRow}>
+            <Text style={styles.recipientName}>{r.name}</Text>
+            <Text
+              style={[styles.recipientResponse, { color: r.response ? colors.accent : colors.muted }]}
+            >
+              {r.response ? 'yes' : 'no'}
+            </Text>
+          </View>
+        )}
         ListFooterComponent={() =>
           yesCount > 0 ? (
             <View style={styles.chatButtonWrapper}>
@@ -178,6 +182,7 @@ function SenderView({
 function RecipientView({
   push,
   myRecipientRow,
+  responses,
   onRespond,
   onOpenChat,
   loading,
@@ -185,6 +190,7 @@ function RecipientView({
 }: {
   push: PushData
   myRecipientRow: Recipient
+  responses: Responses | null
   onRespond: (response: boolean) => void
   onOpenChat: () => void
   loading: boolean
@@ -194,6 +200,7 @@ function RecipientView({
     push.creator?.display_name || push.creator?.phone || 'someone'
   const myResponse = myRecipientRow.response
   const expired = isExpired(push.expires_at)
+  const full = push.cap !== null && (responses?.going ?? 1) >= push.cap && myResponse !== true
 
   return (
     <SafeAreaView style={styles.container}>
@@ -207,6 +214,12 @@ function RecipientView({
       <View style={styles.questionBlock}>
         <Text style={styles.questionText}>{push.question}</Text>
         <Text style={styles.sentBy}>{timeAgo(push.created_at)}</Text>
+        {responses && (
+          <Text style={styles.sentBy}>
+            {responses.yes.length > 0 ? `going: ${responses.yes.map((y) => y.name).join(', ')}` : 'nobody has said yes yet'}
+            {responses.pending > 0 ? ` · ${responses.pending} yet to answer` : ''}
+          </Text>
+        )}
       </View>
 
       {myResponse !== null ? (
@@ -246,12 +259,12 @@ function RecipientView({
             <Text style={styles.responseBtnText}>No</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.responseBtn, styles.responseBtnYes]}
+            style={[styles.responseBtn, styles.responseBtnYes, full && { opacity: 0.4 }]}
             onPress={() => onRespond(true)}
-            disabled={loading}
+            disabled={loading || full}
             activeOpacity={0.8}
           >
-            <Text style={[styles.responseBtnText, { color: colors.black }]}>Yes</Text>
+            <Text style={[styles.responseBtnText, { color: colors.black }]}>{full ? 'Full' : 'Yes'}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -266,6 +279,7 @@ export default function PushDetailScreen({ navigation, route }: Props) {
   const [push, setPush] = useState<PushData | null>(null)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
+  const [responses, setResponses] = useState<Responses | null>(null)
 
   const load = useCallback(async () => {
     const {
@@ -283,6 +297,9 @@ export default function PushDetailScreen({ navigation, route }: Props) {
       .single()
 
     if (data) setPush(data as PushData)
+
+    const { data: resp } = await supabase.rpc('get_push_responses', { p_push: pushId })
+    if (resp) setResponses(resp as Responses)
   }, [pushId])
 
   useEffect(() => {
@@ -378,7 +395,7 @@ export default function PushDetailScreen({ navigation, route }: Props) {
     return (
       <SenderView
         push={push}
-        recipients={push.push_recipients ?? []}
+        responses={responses}
         onStartChat={handleStartChat}
         onOpenChat={handleOpenChat}
         loading={actionLoading}
@@ -392,6 +409,7 @@ export default function PushDetailScreen({ navigation, route }: Props) {
       <RecipientView
         push={push}
         myRecipientRow={myRecipientRow}
+        responses={responses}
         onRespond={handleRespond}
         onOpenChat={handleOpenChat}
         loading={actionLoading}
