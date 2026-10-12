@@ -12,14 +12,14 @@ export function linkFor(shareToken: string): string {
 }
 
 // Invites are sent from the sender's own phone: no server SMS, no cost to us.
-// One separate text per person (never a group text, so nobody sees anyone else's number).
-// The composer opens for each person in turn; cancelling one skips just that person.
+// One group text to everyone being invited (one composer, so the sender leaves the app once).
+// Invitees can see each other's numbers, as in any group text.
 export async function inviteBySms(opts: {
   phones: string[]
   senderName: string | null
   question: string
   shareToken: string
-}): Promise<{ sent: number; skipped: number }> {
+}): Promise<'sent' | 'cancelled' | 'unavailable'> {
   const message = buildInviteMessage({
     senderName: opts.senderName,
     question: opts.question,
@@ -27,15 +27,10 @@ export async function inviteBySms(opts: {
   })
   if (!(await SMS.isAvailableAsync())) {
     await Share.share({ message })
-    return { sent: 0, skipped: opts.phones.length }
+    return 'unavailable'
   }
-  let sent = 0
-  for (const phone of opts.phones) {
-    const { result } = await SMS.sendSMSAsync([phone], message)
-    if (result === 'cancelled') continue
-    sent++
-  }
-  return { sent, skipped: opts.phones.length - sent }
+  const { result } = await SMS.sendSMSAsync(opts.phones, message)
+  return result === 'cancelled' ? 'cancelled' : 'sent'
 }
 
 // "Drop it into a group chat": native share sheet with the same message.

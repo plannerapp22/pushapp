@@ -2,6 +2,12 @@
 -- Run once, in the Supabase SQL editor. All-or-nothing: if anything fails, nothing changes.
 begin;
 
+-- ===== make sure new sign-ups get a profile (the live trigger was not visible to my earlier check) =====
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
 -- ===== 20261012010000_contact_matching.sql =====
 -- Hashed contact matching. The device sends SHA-256 hashes of E.164 numbers;
 -- the server returns matches and stores nothing about non-matches.
