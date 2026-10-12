@@ -39,6 +39,12 @@ try {
   assert.equal((await post({ token: TOKEN, name: 'X', answer: 'yes', device: 'b'.repeat(32) })).status, 400)
   assert.equal(sql(`select count(*) from public.web_responses where push_id=(select id from public.pushes where share_token='${TOKEN}')`), '1')
   assert.ok(!sql(`select ip_hash from public.web_responses limit 1`).includes('1.2.3.4'), 'raw IP is not stored')
+  // optional phone: stored only as a hash, bad numbers rejected
+  const j3 = await (await post({ token: TOKEN, name: 'Yan', answer: true, device: 'c'.repeat(32), phone: '0412 345 678' })).json()
+  assert.equal(j3.has_phone, true)
+  const stored = sql(`select phone_hash from public.web_responses where name='Yan'`)
+  assert.match(stored, /^[0-9a-f]{64}$/); assert.ok(!stored.includes('412345678'))
+  assert.equal((await post({ token: TOKEN, name: 'Bad', answer: true, device: 'd'.repeat(32), phone: '12' })).status, 400)
   console.log('PASS: web page and respond endpoint')
 } finally {
   sql(`delete from auth.users where id='${U}';`)

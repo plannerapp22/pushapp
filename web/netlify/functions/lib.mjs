@@ -1,5 +1,18 @@
 // Shared helpers for the Push web page. No dependencies.
 
+import { parsePhoneNumberFromString } from 'libphonenumber-js'
+
+// Same rules as the app (src/lib/phone.ts): Australian by default, returns +E.164 or null.
+export function toE164(input) {
+  let text = String(input ?? '').trim()
+  if (!text) return null
+  const digits = text.replace(/\D/g, '')
+  if (!text.startsWith('+') && !text.startsWith('00') && /^61[2-478]\d{8}$/.test(digits)) text = `+${digits}`
+  if (text.startsWith('0011')) text = `+${text.slice(4)}`
+  const parsed = parsePhoneNumberFromString(text, 'AU')
+  return parsed && parsed.isValid() ? parsed.number : null
+}
+
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
@@ -65,13 +78,16 @@ ${when ? `<div class="row">🗓 ${esc(when)}</div>` : ''}${push.place ? `<div cl
 <div id="ask">
 ${closed ? `<p class="card">${esc(closedText)}</p>` : `
 <input id="name" placeholder="Your first name" maxlength="40" autocomplete="given-name">
+<input id="phone" type="tel" placeholder="Mobile number (optional)" autocomplete="tel" style="margin-top:0">
+<div class="muted" style="font-size:13px;margin-bottom:12px">Add your number and your answer joins you automatically when you sign up to Push. We keep only a scrambled version, never the number.</div>
 <div class="btns"><button class="yes" data-a="true">Yes</button><button class="no" data-a="false">No</button></div>
 <p id="err" class="muted"></p>`}
 </div>
 <div id="done" class="card" hidden>
  <div id="doneMsg" style="font-size:20px;font-weight:700"></div>
- <p>Want to see who else is going and join the chat? Install Push and sign in with your phone number, then enter this code:</p>
- <div class="code" id="code"></div>
+ <div id="withPhone" hidden><p>Want to see who else is going and join the chat? Install Push and sign in with the number you just gave. Your answer will be there.</p></div>
+ <div id="noPhone" hidden><p>Want to see who else is going and join the chat? Install Push, sign in, then enter this code:</p>
+ <div class="code" id="code"></div></div>
  ${installUrl ? `<p><a class="btn yes" href="${esc(installUrl)}">Get Push</a></p>` : ''}
 </div>
 <script>
@@ -79,15 +95,16 @@ ${closed ? `<p class="card">${esc(closedText)}</p>` : `
  const KEY='push_device_id';
  let dev=localStorage.getItem(KEY);
  if(!dev){dev=crypto.randomUUID().replace(/-/g,'');localStorage.setItem(KEY,dev)}
- const ERR={full:'All spots are taken. You can still say no.',expired:'The respond-by time has passed.',cancelled:'This push was cancelled.',invalid_name:'Please enter your first name.',rate_limited:'Too many answers from this network. Try again later.'};
+ const ERR={full:'All spots are taken. You can still say no.',expired:'The respond-by time has passed.',cancelled:'This push was cancelled.',invalid_name:'Please enter your first name.',rate_limited:'Too many answers from this network. Try again later.',invalid_phone:'That mobile number does not look right. Check it or leave it blank.'};
  document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{
   const name=document.getElementById('name').value.trim();
   if(!name){document.getElementById('err').textContent=ERR.invalid_name;return}
-  const r=await fetch('/api/respond',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,name,answer:b.dataset.a==='true',device:dev})});
+  const r=await fetch('/api/respond',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,name,answer:b.dataset.a==='true',device:dev,phone:document.getElementById('phone').value})});
   const j=await r.json();
   if(!r.ok){document.getElementById('err').textContent=ERR[j.error]||'Something went wrong. Try again.';return}
   document.getElementById('ask').hidden=true;
   document.getElementById('doneMsg').textContent=j.response?"You're in 🎉":'Got it, thanks.';
+  document.getElementById(j.has_phone?'withPhone':'noPhone').hidden=false;
   document.getElementById('code').textContent=j.claim_token;
   document.getElementById('done').hidden=false;
   try{navigator.clipboard.writeText(j.claim_token)}catch(e){}
