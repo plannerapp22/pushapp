@@ -52,6 +52,9 @@ export default function HomeScreen({ navigation }: Props) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.wordmark}>push.</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('ClaimCode')} activeOpacity={0.7}>
+          <Text style={styles.emptyLabel}>got a code?</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.fab}
           onPress={() => navigation.navigate('CreatePush')}
@@ -64,6 +67,9 @@ export default function HomeScreen({ navigation }: Props) {
       {!loading && feed.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyLabel}>no pushes yet.</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('ClaimCode')} activeOpacity={0.7}>
+            <Text style={styles.emptyLabel}>answered from a link? enter your code →</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={styles.emptyBtn}
             onPress={() => navigation.navigate('CreatePush')}

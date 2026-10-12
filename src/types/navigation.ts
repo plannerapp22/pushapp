@@ -10,6 +10,7 @@ export type HomeStackParamList = {
   CreatePush: undefined
   PushDetail: { pushId: string }
   Chat: { pushId: string }
+  ClaimCode: undefined
 }
 
 export type AppTabsParamList = {
