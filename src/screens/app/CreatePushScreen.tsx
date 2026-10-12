@@ -16,7 +16,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
 import { getDeviceContacts, hasContactsSynced, type DeviceContact } from '../../lib/contacts'
-import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
 import { inviteBySms } from '../../lib/invites'
 import { respondByOptions, eventChips } from '../../lib/pushTimes'
 import type { HomeStackParamList } from '../../types/navigation'
@@ -110,7 +109,6 @@ export default function CreatePushScreen({ navigation }: Props) {
       await supabase.from('push_recipients').insert(
         recipientIds.map((recipientId) => ({ push_id: push.id, recipient_id: recipientId }))
       )
-      notifyRecipients({ recipientIds, pushId: push.id, question: question.trim() })
     }
 
     // People not on Push get a link, sent from this phone's own SMS composer.
@@ -127,26 +125,6 @@ export default function CreatePushScreen({ navigation }: Props) {
 
     setSending(false)
     navigation.goBack()
-  }
-
-  // Fetches Expo tokens for each recipient and sends via Expo Push API
-  const notifyRecipients = async ({
-    recipientIds,
-    pushId,
-    question,
-  }: {
-    recipientIds: string[]
-    pushId: string
-    question: string
-  }) => {
-    const tokens = await getPushTokensForUsers(recipientIds)
-    if (tokens.length === 0) return
-    await sendPushNotification({
-      to: tokens.map((t) => t.token),
-      title: 'new push.',
-      body: question,
-      data: { pushId },
-    })
   }
 
   const emptyMessage = !contactsSynced

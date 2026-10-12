@@ -17,7 +17,6 @@ import DateTimePicker from '@react-native-community/datetimepicker'
 import { shareInvite } from '../../lib/invites'
 import { eventChips } from '../../lib/pushTimes'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
-import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
 import type { HomeStackParamList } from '../../types/navigation'
 
 type Props = {
@@ -425,47 +424,6 @@ export default function PushDetailScreen({ navigation, route }: Props) {
     await load()
     setActionLoading(false)
 
-    // Notify the creator — fire and forget
-    notifyCreator({ push, responderId: currentUserId, response })
-  }
-
-  const notifyCreator = async ({
-    push,
-    responderId,
-    response,
-  }: {
-    push: PushData
-    responderId: string
-    response: boolean
-  }) => {
-    // Fetch responder's display name for the notification body
-    const { data: responderProfile } = await supabase
-      .from('profiles')
-      .select('display_name, phone')
-      .eq('id', responderId)
-      .single()
-
-    const responderName =
-      responderProfile?.display_name || responderProfile?.phone || 'someone'
-    const responseWord = response ? 'yes' : 'no'
-
-    const tokens = await getPushTokensForUsers([push.creator_id])
-    if (tokens.length === 0) return
-
-    await sendPushNotification({
-      to: tokens.map((t) => t.token),
-      title: `${responderName} said ${responseWord}.`,
-      body: push.question,
-      data: { pushId },
-    })
-  }
-
-  const notifyYesSayers = async (title: string, body: string) => {
-    const ids = (responses?.yes ?? []).map((y) => y.id).filter((id) => id !== currentUserId)
-    if (ids.length === 0) return
-    const tokens = await getPushTokensForUsers(ids)
-    if (tokens.length === 0) return
-    await sendPushNotification({ to: tokens.map((t) => t.token), title, body, data: { pushId } })
   }
 
   const handleSaveEdit = async (eventAt: Date | null, place: string) => {
@@ -480,7 +438,6 @@ export default function PushDetailScreen({ navigation, route }: Props) {
       p_event_label: label,
     })
     if (error) Alert.alert('Could not save', error.message)
-    else if (data?.changed) notifyYesSayers('plans changed', `${push?.question ?? 'a push'}: new time or place`)
     await load()
     setActionLoading(false)
   }
@@ -495,7 +452,6 @@ export default function PushDetailScreen({ navigation, route }: Props) {
           setActionLoading(true)
           const { error } = await supabase.rpc('cancel_push', { p_push: pushId })
           if (error) Alert.alert('Could not cancel', error.message)
-          else notifyYesSayers('push cancelled', push?.question ?? '')
           await load()
           setActionLoading(false)
         },

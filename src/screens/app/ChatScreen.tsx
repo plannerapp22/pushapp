@@ -43,7 +43,19 @@ export default function ChatScreen({ navigation, route }: Props) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [muted, setMuted] = useState(false)
   const listRef = useRef<FlatList>(null)
+
+  const toggleMute = async () => {
+    if (!currentUserId) return
+    if (muted) {
+      await supabase.from('chat_mutes').delete().eq('push_id', pushId).eq('user_id', currentUserId)
+      setMuted(false)
+    } else {
+      const { error } = await supabase.from('chat_mutes').insert({ push_id: pushId, user_id: currentUserId })
+      if (!error) setMuted(true)
+    }
+  }
 
   const loadPush = useCallback(async () => {
     const { data } = await supabase
@@ -69,6 +81,7 @@ export default function ChatScreen({ navigation, route }: Props) {
     })
     loadPush()
     loadMessages()
+    supabase.from('chat_mutes').select('push_id').eq('push_id', pushId).then(({ data }) => setMuted((data ?? []).length > 0))
 
     // Realtime subscription
     const channel = supabase
@@ -156,6 +169,9 @@ export default function ChatScreen({ navigation, route }: Props) {
         <Text style={styles.headerTitle} numberOfLines={1}>
           {question}
         </Text>
+        <TouchableOpacity onPress={toggleMute} activeOpacity={0.6}>
+          <Text style={styles.headerTitle}>{muted ? 'unmute' : 'mute'}</Text>
+        </TouchableOpacity>
       </View>
 
       <KeyboardAvoidingView
