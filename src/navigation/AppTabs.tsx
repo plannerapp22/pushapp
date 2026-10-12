@@ -4,7 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import type { AppTabsParamList } from '../types/navigation'
 import { colors, fonts } from '../lib/theme'
 import HomeStack from './HomeStack'
-import ActivityScreen from '../screens/app/ActivityScreen'
+import HistoryScreen from '../screens/app/HistoryScreen'
 import ProfileScreen from '../screens/app/ProfileScreen'
 
 const Tab = createBottomTabNavigator<AppTabsParamList>()
@@ -62,10 +62,10 @@ export default function AppTabs() {
         }}
       />
       <Tab.Screen
-        name="Activity"
-        component={ActivityScreen}
+        name="History"
+        component={HistoryScreen}
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon focused={focused} label="activity" />,
+          tabBarIcon: ({ focused }) => <TabIcon focused={focused} label="history" />,
         }}
       />
       <Tab.Screen

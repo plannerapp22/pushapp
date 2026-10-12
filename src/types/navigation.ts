@@ -14,6 +14,6 @@ export type HomeStackParamList = {
 
 export type AppTabsParamList = {
   Feed: undefined
-  Activity: undefined
+  History: undefined
   Profile: undefined
 }
