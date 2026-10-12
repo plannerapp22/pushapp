@@ -12,7 +12,7 @@ the live project, or an account only Ben has.
 | Yes names visible to invitees; Nos to organiser only; pending is a count | PASSED | `visibility.test.sql` |
 | Chat opens at first Yes; later Yeses see history; text only | PASSED (server) | `chat.test.sql`; app screens untested on device |
 | Organiser can edit time/place and cancel with system messages and notifications | PASSED (server) | `edit_cancel.test.sql`, `notifications.test.sql` |
-| No-app person: link, preview card, answer with name, sign up, land in thread with answer attached | PARTLY | Web page + endpoint + claim function tested locally. NOT YET: deployed Netlify site, real chat-app preview card, signing up in the app. Note: claim uses a code (see decision below). |
+| No-app person: link, preview card, answer with name, sign up, land in thread with answer attached | PARTLY | Web page + endpoint + claim function tested locally. NOT YET: deployed Vercel site, real chat-app preview card, signing up in the app. Note: claim uses a code (see decision below). |
 | Invites go via sender's own SMS/share sheet; no server SMS remains | PASSED (code) | Server SMS function deleted from repo. NOT YET: on a real iPhone; also check the live project for leftovers (see below) |
 | Block, report, account deletion | PASSED (server) | `block_report.test.sql`, `delete_account.test.sql`. UI untested on device |
 | Four notification types arrive on a real device; chats can be muted | NOT YET | Triggers/outbox tested; edge function written but not run against Expo or a phone |

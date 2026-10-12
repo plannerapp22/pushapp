@@ -7,7 +7,7 @@
    `com.<yourname>.push` is safer.
 3. ~~Support email~~ done: ben@haveaplan.xyz
    and set `EXPO_PUBLIC_SUPPORT_EMAIL` in `.env` / EAS.
-4. **Netlify site** (needs your login) and the four environment variables in `web/README.md`.
+4. **Vercel site** (needs your login) and the four environment variables in `web/README.md`.
 5. **Supabase live project**: apply the migrations (see below), set `notify_url` / `service_key` in
    `app_config`, deploy the `send-notifications` function, turn on phone login with Twilio.
 6. **Two real iPhones** to verify notifications and SMS invites.

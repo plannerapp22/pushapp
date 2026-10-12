@@ -1,12 +1,9 @@
-import { rpc, sha256Hex, toE164 } from './lib.mjs'
-
-export const config = { path: '/api/respond' }
+import { rpc, sha256Hex, toE164 } from './_lib.js'
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } })
 
-export default async (req, context) => {
-  if (req.method !== 'POST') return json({ error: 'method' }, 405)
+export async function POST(req) {
   const env = process.env
 
   let body
@@ -25,7 +22,7 @@ export default async (req, context) => {
   }
 
   // Only a salted hash of the network address is kept, for the per-hour limit.
-  const ip = context?.ip ?? req.headers.get('x-nf-client-connection-ip') ?? 'unknown'
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown'
   const ipHash = await sha256Hex(`${env.IP_HASH_SALT ?? ''}|${ip}`)
 
   const r = await rpc(env, 'web_respond', {

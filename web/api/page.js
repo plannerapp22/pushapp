@@ -1,10 +1,9 @@
-import { rpc, renderPage, esc } from './lib.mjs'
+import { rpc, renderPage, esc } from './_lib.js'
 
-export const config = { path: '/p/:token' }
-
-export default async (req, context) => {
+// /p/<token> is rewritten to /api/page?token=<token> (see vercel.json)
+export async function GET(request) {
   const env = process.env
-  const token = context.params.token
+  const token = new URL(request.url).searchParams.get('token') ?? ''
   if (!/^[A-Za-z0-9_-]{12,128}$/.test(token)) return notFound()
 
   const r = await rpc(env, 'get_push_public', { p_token: token })

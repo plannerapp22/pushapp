@@ -15,10 +15,10 @@ sql(`delete from auth.users where id='${U}';
  update public.profiles set display_name='Ben Smith' where id='${U}';
  insert into public.pushes (creator_id, question, expires_at, place, share_token) values ('${U}','Drinks <b>tonight</b>?', now()+interval '1 day','The "Local"','${TOKEN}');`)
 
-const page = (await import('../netlify/functions/page.mjs')).default
-const respond = (await import('../netlify/functions/respond.mjs')).default
-const get = (t) => page(new Request(`http://x/p/${t}`), { params: { token: t } })
-const post = (b, ip = '1.2.3.4') => respond(new Request('http://x/api/respond', { method: 'POST', body: JSON.stringify(b) }), { ip })
+const { GET: page } = await import('../api/page.js')
+const { POST: respond } = await import('../api/respond.js')
+const get = (t) => page(new Request(`http://x/api/page?token=${t}`))
+const post = (b, ip = '1.2.3.4') => respond(new Request('http://x/api/respond', { method: 'POST', body: JSON.stringify(b), headers: { 'x-forwarded-for': ip } }))
 
 try {
   const res = await get(TOKEN)
