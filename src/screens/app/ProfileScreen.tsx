@@ -8,11 +8,13 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
+  Linking,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { supabase } from '../../lib/supabase'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
 import { syncContacts, hasContactsSynced } from '../../lib/contacts'
+import { listBlocked, unblockUser, SUPPORT_EMAIL } from '../../lib/safety'
 
 type Profile = {
   id: string
@@ -29,10 +31,42 @@ export default function ProfileScreen() {
   const [contactsSynced, setContactsSynced] = useState(false)
   const [syncMatchCount, setSyncMatchCount] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+  const [blocked, setBlocked] = useState<{ id: string; name: string }[]>([])
 
   useEffect(() => {
     loadProfile()
+    listBlocked().then(setBlocked)
   }, [])
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete your account?',
+      'This permanently deletes your profile, the pushes you sent and your messages. It cannot be undone.',
+      [
+        { text: 'Keep my account', style: 'cancel' },
+        {
+          text: 'Delete everything',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('Are you sure?', 'Last chance. Everything will be deleted now.', [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Yes, delete',
+                style: 'destructive',
+                onPress: async () => {
+                  const { error } = await supabase.rpc('delete_my_account')
+                  if (error) {
+                    Alert.alert('Could not delete', 'Please try again, or contact support.')
+                    return
+                  }
+                  await supabase.auth.signOut()
+                },
+              },
+            ]),
+        },
+      ]
+    )
+  }
 
   const loadProfile = async () => {
     const {
@@ -196,6 +230,30 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* ── Safety ───────────────────────────────────────── */}
+        <View style={styles.section}>
+          <Text style={styles.signOutText}>blocked people</Text>
+          {blocked.length === 0 ? (
+            <Text style={styles.signOutText}>nobody blocked.</Text>
+          ) : (
+            blocked.map((b) => (
+              <TouchableOpacity
+                key={b.id}
+                onPress={async () => {
+                  if (await unblockUser(b.id)) setBlocked((prev) => prev.filter((x) => x.id !== b.id))
+                }}
+              >
+                <Text style={styles.signOutText}>{b.name}  ·  unblock</Text>
+              </TouchableOpacity>
+            ))
+          )}
+          {SUPPORT_EMAIL !== '' && (
+            <TouchableOpacity onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Push%20complaint`)}>
+              <Text style={styles.signOutText}>report a problem: {SUPPORT_EMAIL}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
         {/* ── Sign out ─────────────────────────────────────── */}
         <View style={styles.section}>
           <TouchableOpacity
@@ -204,6 +262,9 @@ export default function ProfileScreen() {
             activeOpacity={0.7}
           >
             <Text style={styles.signOutText}>sign out</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.signOutButton} onPress={handleDeleteAccount} activeOpacity={0.7}>
+            <Text style={[styles.signOutText, { color: '#ff5c5c' }]}>delete account</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
