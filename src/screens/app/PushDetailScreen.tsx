@@ -6,11 +6,15 @@ import {
   StyleSheet,
   FlatList,
   Alert,
+  TextInput,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { RouteProp } from '@react-navigation/native'
 import { supabase } from '../../lib/supabase'
+import DateTimePicker from '@react-native-community/datetimepicker'
+import { eventChips } from '../../lib/pushTimes'
 import { colors, fonts, spacing, radius } from '../../lib/theme'
 import { sendPushNotification, getPushTokensForUsers } from '../../lib/notifications'
 import type { HomeStackParamList } from '../../types/navigation'
@@ -41,6 +45,9 @@ type PushData = {
   question: string
   cap: number | null
   expires_at: string | null
+  event_at: string | null
+  place: string | null
+  status: 'active' | 'cancelled'
   chat_started: boolean
   created_at: string
   creator: { phone: string; display_name: string | null }
@@ -69,18 +76,110 @@ function timeAgo(iso: string): string {
   return `${Math.floor(h / 24)}d ago`
 }
 
+const whenWhere = (push: PushData) =>
+  [
+    push.event_at
+      ? new Date(push.event_at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+      : null,
+    push.place,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+function EditPanel({
+  push,
+  onSave,
+  onCancelPush,
+  busy,
+}: {
+  push: PushData
+  onSave: (eventAt: Date | null, place: string) => void
+  onCancelPush: () => void
+  busy: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [eventAt, setEventAt] = useState<Date | null>(push.event_at ? new Date(push.event_at) : null)
+  const [place, setPlace] = useState(push.place ?? '')
+  const [showPicker, setShowPicker] = useState(false)
+  const now = new Date()
+
+  if (push.status === 'cancelled') return null
+  if (!open) {
+    return (
+      <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
+        <TouchableOpacity onPress={() => setOpen(true)}>
+          <Text style={styles.recipientResponse}>edit time / place</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={onCancelPush} disabled={busy}>
+          <Text style={[styles.recipientResponse, { color: '#ff5c5c' }]}>cancel push</Text>
+        </TouchableOpacity>
+      </View>
+    )
+  }
+  return (
+    <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {eventChips(now).map((c) => (
+          <TouchableOpacity key={c.key} onPress={() => setEventAt(c.at)}>
+            <Text style={styles.recipientResponse}>[{c.label}]</Text>
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity onPress={() => setShowPicker(true)}>
+          <Text style={styles.recipientResponse}>[pick a time]</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => setEventAt(null)}>
+          <Text style={styles.recipientResponse}>[no time]</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.recipientName}>{eventAt ? eventAt.toLocaleString() : 'no time set'}</Text>
+      {showPicker && (
+        <DateTimePicker
+          value={eventAt ?? now}
+          mode="datetime"
+          minimumDate={now}
+          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          themeVariant="dark"
+          onChange={(_, d) => {
+            if (Platform.OS !== 'ios') setShowPicker(false)
+            if (d) setEventAt(d)
+          }}
+        />
+      )}
+      <TextInput
+        style={[styles.recipientName, { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 6 }]}
+        value={place}
+        onChangeText={(t) => setPlace(t.slice(0, 200))}
+        placeholder="place"
+        placeholderTextColor={colors.subtle}
+      />
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        <TouchableOpacity onPress={() => { setOpen(false); onSave(eventAt, place) }} disabled={busy}>
+          <Text style={styles.recipientResponse}>save</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => setOpen(false)}>
+          <Text style={styles.recipientResponse}>close</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  )
+}
+
 // ─── Sender view ────────────────────────────────────────────────────────────
 
 function SenderView({
   push,
   responses,
   onOpenChat,
+  onSaveEdit,
+  onCancelPush,
   loading,
   navigation,
 }: {
   push: PushData
   responses: Responses | null
   onOpenChat: () => void
+  onSaveEdit: (eventAt: Date | null, place: string) => void
+  onCancelPush: () => void
   loading: boolean
   navigation: Props['navigation']
 }) {
@@ -111,14 +210,16 @@ function SenderView({
         ListHeaderComponent={() => (
           <>
             <View style={styles.questionBlock}>
-              {(expired || capped) && (
+              {(expired || capped || push.status === 'cancelled') && (
                 <View style={styles.statusBadge}>
                   <Text style={styles.statusBadgeText}>
-                    {expired ? 'expired' : 'capped'}
+                    {push.status === 'cancelled' ? 'cancelled' : expired ? 'expired' : 'capped'}
                   </Text>
                 </View>
               )}
               <Text style={styles.questionText}>{push.question}</Text>
+              {whenWhere(push) !== '' && <Text style={styles.sentBy}>{whenWhere(push)}</Text>}
+              <EditPanel push={push} onSave={onSaveEdit} onCancelPush={onCancelPush} busy={loading} />
               <View style={styles.statsRow}>
                 <View style={styles.stat}>
                   <Text style={styles.statNum}>{yesCount}</Text>
@@ -208,6 +309,8 @@ function RecipientView({
       <View style={styles.questionBlock}>
         <Text style={styles.questionText}>{push.question}</Text>
         <Text style={styles.sentBy}>{timeAgo(push.created_at)}</Text>
+        {whenWhere(push) !== '' && <Text style={styles.sentBy}>{whenWhere(push)}</Text>}
+        {push.status === 'cancelled' && <Text style={styles.expiredNote}>cancelled by the organiser.</Text>}
         {responses && (
           <Text style={styles.sentBy}>
             {responses.yes.length > 0 ? `going: ${responses.yes.map((y) => y.name).join(', ')}` : 'nobody has said yes yet'}
@@ -352,6 +455,49 @@ export default function PushDetailScreen({ navigation, route }: Props) {
     })
   }
 
+  const notifyYesSayers = async (title: string, body: string) => {
+    const ids = (responses?.yes ?? []).map((y) => y.id).filter((id) => id !== currentUserId)
+    if (ids.length === 0) return
+    const tokens = await getPushTokensForUsers(ids)
+    if (tokens.length === 0) return
+    await sendPushNotification({ to: tokens.map((t) => t.token), title, body, data: { pushId } })
+  }
+
+  const handleSaveEdit = async (eventAt: Date | null, place: string) => {
+    setActionLoading(true)
+    const label = eventAt
+      ? eventAt.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+      : null
+    const { data, error } = await supabase.rpc('edit_push', {
+      p_push: pushId,
+      p_event_at: eventAt ? eventAt.toISOString() : null,
+      p_place: place,
+      p_event_label: label,
+    })
+    if (error) Alert.alert('Could not save', error.message)
+    else if (data?.changed) notifyYesSayers('plans changed', `${push?.question ?? 'a push'}: new time or place`)
+    await load()
+    setActionLoading(false)
+  }
+
+  const handleCancelPush = () => {
+    Alert.alert('Cancel this push?', 'Everyone will be told.', [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Cancel push',
+        style: 'destructive',
+        onPress: async () => {
+          setActionLoading(true)
+          const { error } = await supabase.rpc('cancel_push', { p_push: pushId })
+          if (error) Alert.alert('Could not cancel', error.message)
+          else notifyYesSayers('push cancelled', push?.question ?? '')
+          await load()
+          setActionLoading(false)
+        },
+      },
+    ])
+  }
+
   const handleOpenChat = () => {
     navigation.navigate('Chat', { pushId })
   }
@@ -382,6 +528,8 @@ export default function PushDetailScreen({ navigation, route }: Props) {
         push={push}
         responses={responses}
         onOpenChat={handleOpenChat}
+        onSaveEdit={handleSaveEdit}
+        onCancelPush={handleCancelPush}
         loading={actionLoading}
         navigation={navigation}
       />

@@ -55,9 +55,9 @@ select is((select count(*)::int from public.pushes where id='11111111-1111-1111-
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select throws_ok($$ insert into public.push_recipients (push_id, recipient_id, response) values ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-000000000004', true) $$,
   '42501', null, 'organiser cannot insert a forged Yes');
-select throws_ok($$ update public.pushes set question = 'changed' where id='11111111-1111-1111-1111-111111111111' $$,
-  'P0001', null, 'question cannot be edited');
-select lives_ok($$ update public.pushes set place = 'The Local' where id='11111111-1111-1111-1111-111111111111' $$, 'organiser can edit place');
+update public.pushes set question = 'changed' where id='11111111-1111-1111-1111-111111111111';
+select is((select question from public.pushes where id='11111111-1111-1111-1111-111111111111'), 'Drinks?', 'question cannot be edited');
+select lives_ok($$ select public.edit_push('11111111-1111-1111-1111-111111111111', null, 'The Local') $$, 'organiser can edit place via edit_push');
 
 -- anonymous
 reset role;
