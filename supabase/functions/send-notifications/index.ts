@@ -1,10 +1,14 @@
 // Delivers one queued notification through Expo's push service.
-// Called by the database (see dispatch_outbox) with the service key. Body: { id: <outbox id> }.
+// Called by the database (see dispatch_outbox) with a shared secret header. Body: { id: <outbox id> }.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
 Deno.serve(async (req) => {
+  // Called only by the database, which sends a shared secret (this function is deployed with --no-verify-jwt).
+  const secret = Deno.env.get('NOTIFY_SECRET')
+  if (!secret || req.headers.get('x-notify-secret') !== secret) return new Response('forbidden', { status: 403 })
+
   const { id } = await req.json().catch(() => ({}))
   if (typeof id !== 'number') return new Response('bad request', { status: 400 })
 
