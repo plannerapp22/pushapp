@@ -25,14 +25,20 @@ export default function HomeScreen({ navigation }: Props) {
   const [feed, setFeed] = useState<FeedItem[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
   const loadFeed = useCallback(async () => {
     const {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) return
-    const items = await loadFeedItems(user.id)
-    setFeed(splitFeed(items, new Date()).main)
+    try {
+      const items = await loadFeedItems(user.id)
+      setFeed(splitFeed(items, new Date()).main)
+      setLoadError(false)
+    } catch {
+      setLoadError(true) // keep showing what we had; pull to refresh retries
+    }
   }, [])
 
   const refresh = useCallback(async () => {
@@ -64,6 +70,11 @@ export default function HomeScreen({ navigation }: Props) {
         </TouchableOpacity>
       </View>
 
+      {loadError && (
+        <TouchableOpacity onPress={refresh} activeOpacity={0.7}>
+          <Text style={styles.emptyLabel}>couldn't load. tap to retry.</Text>
+        </TouchableOpacity>
+      )}
       {!loading && feed.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyLabel}>no pushes yet.</Text>

@@ -114,7 +114,14 @@ export default function ProfileScreen() {
 
   const handleSyncContacts = async () => {
     setSyncing(true)
-    const result = await syncContacts()
+    let result
+    try {
+      result = await syncContacts()
+    } catch {
+      setSyncing(false)
+      Alert.alert('Could not sync', 'Check your connection and try again in a little while.')
+      return
+    }
     setSyncing(false)
     setContactsSynced(result.permissionGranted)
 

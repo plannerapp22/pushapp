@@ -381,6 +381,7 @@ export default function PushDetailScreen({ navigation, route }: Props) {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
   const [responses, setResponses] = useState<Responses | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const load = useCallback(async () => {
     const {
@@ -389,7 +390,7 @@ export default function PushDetailScreen({ navigation, route }: Props) {
     if (!user) return
     setCurrentUserId(user.id)
 
-    const { data } = await supabase
+    const { data, error: loadError } = await supabase
       .from('pushes')
       .select(
         '*, creator:profiles!creator_id(phone, display_name), push_recipients(id, recipient_id, response, responded_at, profile:profiles!recipient_id(phone, display_name))'
@@ -398,6 +399,7 @@ export default function PushDetailScreen({ navigation, route }: Props) {
       .single()
 
     if (data) setPush(data as PushData)
+    else if (loadError) setLoadFailed(true) // gone, blocked, or no connection
 
     const { data: resp } = await supabase.rpc('get_push_responses', { p_push: pushId })
     if (resp) setResponses(resp as Responses)
@@ -472,6 +474,11 @@ export default function PushDetailScreen({ navigation, route }: Props) {
           </TouchableOpacity>
         </View>
         <View style={styles.loadingState}>
+          {loadFailed && (
+            <TouchableOpacity onPress={() => { setLoadFailed(false); load() }}>
+              <Text style={styles.loadingText}>this push is not available. tap to retry.</Text>
+            </TouchableOpacity>
+          )}
           <Text style={styles.loadingText}>loading...</Text>
         </View>
       </SafeAreaView>

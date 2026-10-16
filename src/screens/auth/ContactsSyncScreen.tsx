@@ -2,40 +2,49 @@ import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fonts, spacing } from '../../lib/theme'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { syncContacts } from '../../lib/contacts'
 
-// This screen appears once after first login.
-// Navigation to AppTabs happens automatically via RootNavigator auth state change.
-export default function ContactsSyncScreen() {
-  const [state, setState] = useState<'idle' | 'syncing' | 'done' | 'denied'>('idle')
+// Shown once after sign-up (and after the name step) until the person syncs or skips.
+export const CONTACTS_PROMPTED_KEY = '@push:contacts_prompted'
+
+export default function ContactsSyncScreen({ onDone }: { onDone?: () => void }) {
+  const [state, setState] = useState<'idle' | 'syncing' | 'done' | 'denied' | 'error'>('idle')
   const [matchedCount, setMatchedCount] = useState(0)
 
   const handleSync = async () => {
     setState('syncing')
-    const result = await syncContacts()
-
-    if (!result.permissionGranted) {
-      setState('denied')
-      return
+    try {
+      const result = await syncContacts()
+      if (!result.permissionGranted) {
+        setState('denied')
+        return
+      }
+      setMatchedCount(result.matchedCount)
+      setState('done')
+    } catch {
+      setState('error') // network problem or too many lookups: they can retry or skip
     }
-
-    setMatchedCount(result.matchedCount)
-    setState('done')
-    // Auth state change drives navigation to AppTabs automatically —
-    // no explicit navigate() needed here.
   }
 
-  // Skip: auth state change will navigate to AppTabs automatically.
-  const handleSkip = () => {}
+  // Skip or continue: remember we asked, then let the app carry on.
+  const handleSkip = async () => {
+    try {
+      await AsyncStorage.setItem(CONTACTS_PROMPTED_KEY, 'true')
+    } catch {}
+    onDone?.()
+  }
 
   const isSyncing = state === 'syncing'
 
-  const iconEmoji = state === 'done' ? '✓' : state === 'denied' ? '✗' : '📒'
+  const iconEmoji = state === 'done' ? '✓' : state === 'denied' || state === 'error' ? '✗' : '📒'
   const iconLabel =
     state === 'done'
       ? `${matchedCount} friend${matchedCount !== 1 ? 's' : ''} found.`
       : state === 'denied'
       ? 'Permission denied.'
+      : state === 'error'
+      ? "Couldn't sync.\nTry again."
       : 'Sync once.\nDone.'
 
   return (
@@ -43,8 +52,8 @@ export default function ContactsSyncScreen() {
       <View style={styles.content}>
         <Text style={styles.title}>Find your{'\n'}people.</Text>
         <Text style={styles.subtitle}>
-          See which of your contacts are on Push. We never store your contacts —
-          only a list of matched users already here.
+          See which of your contacts are on Push. Phone numbers are scrambled on your phone
+          before they are sent, and we don't keep your address book.
         </Text>
 
         <View style={[styles.iconBox, state === 'done' && styles.iconBoxDone]}>
@@ -61,7 +70,7 @@ export default function ContactsSyncScreen() {
               activeOpacity={0.85}
             >
               <Text style={styles.btnPrimaryText}>
-                {isSyncing ? 'Syncing...' : state === 'denied' ? 'Try again' : 'Sync contacts'}
+                {isSyncing ? 'Syncing...' : state === 'denied' || state === 'error' ? 'Try again' : 'Sync contacts'}
               </Text>
             </TouchableOpacity>
 

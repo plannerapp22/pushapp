@@ -92,9 +92,7 @@ export default function OTPScreen({ navigation, route }: Props) {
       return
     }
 
-    // Auth state change in RootNavigator handles switching to AppTabs.
-    // Navigate to ContactsSync for first-time setup.
-    navigation.navigate('ContactsSync')
+    // The auth state change in RootNavigator takes over from here (name step, contacts step, then the app).
   }
 
   const handleResend = async () => {

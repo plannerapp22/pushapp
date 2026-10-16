@@ -21,7 +21,7 @@ phone app would try to reach 127.0.0.1 in the morning. Also stop the dev server 
 (On 16 Oct two sign-in requests hit the live auth endpoint before this was understood; both returned 401, nothing changed.)
 
 ## Heartbeat
-Last update: 2026-10-16T11:02:39Z
+Last update: 2026-10-16T11:06:37Z
 
 ## Tasks
 - [x] 0. Repair node_modules (npm ci) so Expo can run
@@ -34,7 +34,7 @@ Last update: 2026-10-16T11:02:39Z
 - [x] 3. Web page flow in the browser against local DB: link preview HTML, answer with/without phone,
         then sign up in the app and confirm the answer attaches. Fix issues.
 - [~] 4. (security checks + hardening migration done; continue with app-code review) Run /code-review style pass over the whole repo (correctness + security). Fix real findings with tests.
-- [ ] 5. Make the app robust: network errors (Alert not crash), empty states, loading states, double-tap protection.
+- [x] 5. Make the app robust: network errors (Alert not crash), empty states, loading states, double-tap protection.
 - [ ] 6. Check `eas.json` / `app.json` are build-ready (bundle ID stays as is); update docs/release-checklist.md.
 - [ ] 7. Write docs/morning-report.md in plain English for Ben: what was fixed, what was found, what still needs him.
 
@@ -48,6 +48,7 @@ Last update: 2026-10-16T11:02:39Z
 - Real iPhone checks (notifications, SMS invites, contacts)
 
 ## Log
+- ONBOARDING BUG FIXED: after the login code the app skipped the contacts step entirely (new users would never be asked). Now: phone -> code -> name -> contacts -> app (verified on screen). Error handling added for contact sync, Home loading, missing pushes; feed loader now surfaces errors.
 - Security review: all tables have RLS; added migration 20261016000000_hardening (revoked anon/table/trigger-function privileges, fixed 2 info-leak helpers). `scripts/test-db.sh` clears local test users then runs pgTAP. All suites pass.
 - Verified on screen (local web): create push, home list, detail (organiser + invitee), Yes, chat send/receive, name prompt. Fixed: chat didn't show own message (now refreshes + polls), SafeAreaProvider crash for new NameScreen, added NameScreen (first name after sign-up) and OTP paste/auto-fill support.
 - BUG FIXED: Home list failed (HTTP 300, ambiguous profile relationship after new tables). Added explicit `profiles!creator_id` / `!sender_id` / `!recipient_id` hints. Regression test: `node scripts/api-smoke.mjs`.

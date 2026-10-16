@@ -20,6 +20,9 @@ export async function loadFeedItems(userId: string): Promise<FeedItem[]> {
       .eq('recipient_id', userId),
   ])
 
+  if (sent.error) throw sent.error
+  if (received.error) throw received.error
+
   const sentItems: FeedItem[] = ((sent.data ?? []) as unknown as SentRow[]).map((p) => {
     const r = p.push_recipients ?? []
     return {
