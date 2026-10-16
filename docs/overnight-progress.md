@@ -21,7 +21,7 @@ phone app would try to reach 127.0.0.1 in the morning. Also stop the dev server 
 (On 16 Oct two sign-in requests hit the live auth endpoint before this was understood; both returned 401, nothing changed.)
 
 ## Heartbeat
-Last update: 2026-10-16T11:06:37Z
+Last update: 2026-10-16T11:08:10Z
 
 ## Tasks
 - [x] 0. Repair node_modules (npm ci) so Expo can run
@@ -35,7 +35,7 @@ Last update: 2026-10-16T11:06:37Z
         then sign up in the app and confirm the answer attaches. Fix issues.
 - [~] 4. (security checks + hardening migration done; continue with app-code review) Run /code-review style pass over the whole repo (correctness + security). Fix real findings with tests.
 - [x] 5. Make the app robust: network errors (Alert not crash), empty states, loading states, double-tap protection.
-- [ ] 6. Check `eas.json` / `app.json` are build-ready (bundle ID stays as is); update docs/release-checklist.md.
+- [x] 6. Check `eas.json` / `app.json` are build-ready (bundle ID stays as is); update docs/release-checklist.md.
 - [ ] 7. Write docs/morning-report.md in plain English for Ben: what was fixed, what was found, what still needs him.
 
 ## Needs Ben (do not attempt)
