@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase'
 import { registerForPushNotifications } from '../lib/notifications'
 import AuthStack from './AuthStack'
 import AppTabs from './AppTabs'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import NameScreen from '../screens/auth/NameScreen'
 
 // Exported so App.tsx can drive notification-tap navigation from outside the tree
 export const navigationRef = createNavigationContainerRef()
@@ -12,6 +14,7 @@ export const navigationRef = createNavigationContainerRef()
 export default function RootNavigator() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [needsName, setNeedsName] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -33,11 +36,25 @@ export default function RootNavigator() {
     return () => subscription.unsubscribe()
   }, [])
 
+  // After sign-in, ask for a first name once if the profile has none.
+  useEffect(() => {
+    if (!session?.user) {
+      setNeedsName(false)
+      return
+    }
+    supabase
+      .from('profiles')
+      .select('display_name')
+      .eq('id', session.user.id)
+      .single()
+      .then(({ data }) => setNeedsName(!!data && !(data.display_name ?? '').trim()))
+  }, [session?.user?.id])
+
   if (loading) return null
 
   return (
     <NavigationContainer ref={navigationRef}>
-      {session ? <AppTabs /> : <AuthStack />}
+      {session ? needsName ? <SafeAreaProvider><NameScreen onDone={() => setNeedsName(false)} /></SafeAreaProvider> : <AppTabs /> : <AuthStack />}
     </NavigationContainer>
   )
 }

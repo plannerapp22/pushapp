@@ -34,13 +34,25 @@ export default function OTPScreen({ navigation, route }: Props) {
   }, [])
 
   const handleChange = (text: string, index: number) => {
-    const digit = text.replace(/\D/g, '').slice(-1)
+    const typed = text.replace(/\D/g, '')
     const next = [...digits]
-    next[index] = digit
-    setDigits(next)
-
-    if (digit && index < 5) {
-      inputs.current[index + 1]?.focus()
+    if (typed.length > 1) {
+      // A whole code was pasted or auto-filled from the SMS: spread it across the boxes.
+      const chars = typed.length >= 6 ? typed.slice(0, 6).split('') : typed.split('')
+      const start = typed.length >= 6 ? 0 : index
+      chars.forEach((d, k) => {
+        if (start + k < 6) next[start + k] = d
+      })
+      setDigits(next)
+      const firstEmpty = next.findIndex((d) => !d)
+      inputs.current[firstEmpty === -1 ? 5 : firstEmpty]?.focus()
+    } else {
+      const digit = typed.slice(-1)
+      next[index] = digit
+      setDigits(next)
+      if (digit && index < 5) {
+        inputs.current[index + 1]?.focus()
+      }
     }
 
     const full = next.join('')
@@ -113,7 +125,9 @@ export default function OTPScreen({ navigation, route }: Props) {
               onChangeText={(t) => handleChange(t, i)}
               onKeyPress={(e) => handleKeyPress(e, i)}
               keyboardType="number-pad"
-              maxLength={1}
+              maxLength={i === 0 ? 6 : 1}
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
               selectTextOnFocus
               caretHidden
             />
