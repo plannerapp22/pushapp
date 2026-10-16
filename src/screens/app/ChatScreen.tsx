@@ -104,13 +104,17 @@ export default function ChatScreen({ navigation, route }: Props) {
             .eq('id', payload.new.id)
             .single()
           if (data) {
-            setMessages((prev) => [...prev, data as Message])
+            setMessages((prev) => (prev.some((m) => m.id === (data as Message).id) ? prev : [...prev, data as Message]))
           }
         }
       )
       .subscribe()
 
+    // Fallback in case the live connection drops: refresh every few seconds while the chat is open.
+    const poll = setInterval(loadMessages, 6000)
+
     return () => {
+      clearInterval(poll)
       supabase.removeChannel(channel)
     }
   }, [pushId, loadPush, loadMessages])
@@ -121,11 +125,17 @@ export default function ChatScreen({ navigation, route }: Props) {
 
     setSending(true)
     setText('')
-    await supabase.from('messages').insert({
+    const { error } = await supabase.from('messages').insert({
       push_id: pushId,
       sender_id: currentUserId,
       content,
     })
+    if (error) {
+      setText(content) // keep what they typed so nothing is lost
+      Alert.alert('Message not sent', 'Check your connection and try again.')
+    } else {
+      await loadMessages() // do not depend on the live connection to show our own message
+    }
     setSending(false)
   }
 
