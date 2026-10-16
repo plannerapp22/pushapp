@@ -21,24 +21,26 @@ phone app would try to reach 127.0.0.1 in the morning. Also stop the dev server 
 (On 16 Oct two sign-in requests hit the live auth endpoint before this was understood; both returned 401, nothing changed.)
 
 ## Heartbeat
-Last update: 2026-10-16T10:56:50Z
+Last update: 2026-10-16T11:02:39Z
 
 ## Tasks
 - [x] 0. Repair node_modules (npm ci) so Expo can run
 - [x] 1. Run the web build of the app (`npx expo start --web`) with `.env` pointed at LOCAL Supabase
         (URL http://127.0.0.1:55321, anon key from `npx supabase status -o env`; do NOT commit .env).
         Use the built-in browser. Sign in with test numbers 61400000001 / 61400000002, OTP 123456.
-- [ ] 2. Walk every flow on screen and fix what breaks: sign in, create push, respond (yes/no/full/expired),
+- [x] 2. (mostly done - create/respond/chat/name/profile verified; edit/cancel/block UI use Alert so not testable on web) Walk every flow on screen and fix what breaks: sign in, create push, respond (yes/no/full/expired),
         detail screen visibility, chat (+system messages, mute), edit/cancel, block/report, delete account,
         Home list + History, claim code screen. Skip native-only bits (contacts, SMS, notifications).
-- [ ] 3. Web page flow in the browser against local DB: link preview HTML, answer with/without phone,
+- [x] 3. Web page flow in the browser against local DB: link preview HTML, answer with/without phone,
         then sign up in the app and confirm the answer attaches. Fix issues.
-- [ ] 4. Run /code-review style pass over the whole repo (correctness + security). Fix real findings with tests.
+- [~] 4. (security checks + hardening migration done; continue with app-code review) Run /code-review style pass over the whole repo (correctness + security). Fix real findings with tests.
 - [ ] 5. Make the app robust: network errors (Alert not crash), empty states, loading states, double-tap protection.
 - [ ] 6. Check `eas.json` / `app.json` are build-ready (bundle ID stays as is); update docs/release-checklist.md.
 - [ ] 7. Write docs/morning-report.md in plain English for Ben: what was fixed, what was found, what still needs him.
 
 ## Needs Ben (do not attempt)
+- Redeploy the web page (clipboard fix): `cd ~/Desktop/Projects/push/web && npx vercel deploy --prod --yes`
+- Run docs/live-upgrade-4.sql (security hardening) in the live SQL editor, same as parts 1-3
 - Twilio phone login in Supabase dashboard (Verify service) - Ben said he'd do this
 - Run SQL part 3 on live (notifications switch-on): on his clipboard earlier; script at scratchpad live3.sql (contains a secret, not in git)
 - Apple Developer account sign-in, bundle ID decision, EAS build/TestFlight
@@ -46,6 +48,7 @@ Last update: 2026-10-16T10:56:50Z
 - Real iPhone checks (notifications, SMS invites, contacts)
 
 ## Log
+- Security review: all tables have RLS; added migration 20261016000000_hardening (revoked anon/table/trigger-function privileges, fixed 2 info-leak helpers). `scripts/test-db.sh` clears local test users then runs pgTAP. All suites pass.
 - Verified on screen (local web): create push, home list, detail (organiser + invitee), Yes, chat send/receive, name prompt. Fixed: chat didn't show own message (now refreshes + polls), SafeAreaProvider crash for new NameScreen, added NameScreen (first name after sign-up) and OTP paste/auto-fill support.
 - BUG FIXED: Home list failed (HTTP 300, ambiguous profile relationship after new tables). Added explicit `profiles!creator_id` / `!sender_id` / `!recipient_id` hints. Regression test: `node scripts/api-smoke.mjs`.
 - Sign-in works on web (local). OTP boxes: pasting/auto-fill of a full 6-digit code is NOT handled (maxLength 1 on first box) -> TODO fix in task 5.

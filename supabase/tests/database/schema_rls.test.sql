@@ -62,8 +62,8 @@ select lives_ok($$ select public.edit_push('11111111-1111-1111-1111-111111111111
 -- anonymous
 reset role;
 set local role anon;
-select is((select count(*)::int from public.pushes), 0, 'anonymous users see no pushes');
-select is((select count(*)::int from public.profiles), 0, 'anonymous users see no profiles');
+select throws_ok($$ select * from public.pushes $$, '42501', null, 'anonymous users are refused pushes');
+select throws_ok($$ select * from public.profiles $$, '42501', null, 'anonymous users are refused profiles');
 
 select * from finish();
 rollback;
