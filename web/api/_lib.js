@@ -108,7 +108,7 @@ ${closed ? `<p class="card">${esc(closedText)}</p>` : `
   document.getElementById(j.has_phone?'withPhone':'noPhone').hidden=false;
   document.getElementById('code').textContent=j.claim_token;
   document.getElementById('done').hidden=false;
-  try{navigator.clipboard.writeText(j.claim_token)}catch(e){}
+  if(!j.has_phone&&navigator.clipboard)navigator.clipboard.writeText(j.claim_token).catch(function(){})
  });
 </script></body></html>`
 }
