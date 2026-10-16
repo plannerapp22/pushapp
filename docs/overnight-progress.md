@@ -11,12 +11,14 @@ Update the checkboxes and the Heartbeat line as you go, and commit after each ta
 - If `supabase start` fails with memory errors, run `orbctl start` and retry; avoid `db reset` if possible.
 - Things that need Ben go in "Needs Ben" below, never attempted.
 
-## SAFETY: local vs live
-The repo's `.env` points at the LIVE Supabase. ALWAYS start the web app with `EXPO_NO_DOTENV=1` plus explicit
-`EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:55321 EXPO_PUBLIC_SUPABASE_ANON_KEY=<local anon>` (anon key from
-`npx supabase status -o env`) and `--clear`. Before any sign-in click, verify in the browser console that
-`process.env.EXPO_PUBLIC_SUPABASE_URL` is the 127.0.0.1 one AND that fetches go to 127.0.0.1 (a patched window.fetch log).
-(On 16 Oct one request to the live auth endpoint slipped through before this was fixed; it returned 401, nothing changed.)
+## SAFETY: local vs live  (READ THIS)
+The repo's `.env` points at the LIVE Supabase and Expo bakes it into the web bundle (EXPO_NO_DOTENV does NOT stop this).
+To test against LOCAL, create the git-ignored file `.env.development.local` (local URL http://127.0.0.1:55321 + local anon key from
+`npx supabase status -o env`) and start with `npx expo start --web --port 8081 --clear`. It takes priority over `.env`.
+**Before any sign-in click, check the served bundle / a patched window.fetch log shows 127.0.0.1, never pgsdnysspbjofwldezok.**
+**When finished testing (end of every session, and before the morning report): `rm .env.development.local`** - otherwise Ben's
+phone app would try to reach 127.0.0.1 in the morning. Also stop the dev server (`pkill -f "expo start"`).
+(On 16 Oct two sign-in requests hit the live auth endpoint before this was understood; both returned 401, nothing changed.)
 
 ## Heartbeat
 Last update: 2026-10-16T10:31:15Z
