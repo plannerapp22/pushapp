@@ -12,11 +12,11 @@ Update the checkboxes and the Heartbeat line as you go, and commit after each ta
 - Things that need Ben go in "Needs Ben" below, never attempted.
 
 ## Heartbeat
-Last update: (session writes ISO time here every task)
+Last update: 2026-10-16T10:31:15Z
 
 ## Tasks
 - [x] 0. Repair node_modules (npm ci) so Expo can run
-- [ ] 1. Run the web build of the app (`npx expo start --web`) with `.env` pointed at LOCAL Supabase
+- [x] 1. Run the web build of the app (`npx expo start --web`) with `.env` pointed at LOCAL Supabase
         (URL http://127.0.0.1:55321, anon key from `npx supabase status -o env`; do NOT commit .env).
         Use the built-in browser. Sign in with test numbers 61400000001 / 61400000002, OTP 123456.
 - [ ] 2. Walk every flow on screen and fix what breaks: sign in, create push, respond (yes/no/full/expired),
@@ -37,4 +37,5 @@ Last update: (session writes ISO time here every task)
 - Real iPhone checks (notifications, SMS invites, contacts)
 
 ## Log
+- First run OK (web): splash screen renders. Dev server: env EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:55321 + local anon key, `npx expo start --web --port 8081`; open http://localhost:8081 in built-in browser (first load ~60s).
 - 16 Oct: Old send-push-sms function deleted from live (approved by Ben). send-notifications deployed (live). Landing page live.
