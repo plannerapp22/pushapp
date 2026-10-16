@@ -16,7 +16,7 @@ export async function loadFeedItems(userId: string): Promise<FeedItem[]> {
     supabase.from('pushes').select('*, push_recipients(response)').eq('creator_id', userId),
     supabase
       .from('push_recipients')
-      .select('response, push:pushes(*, creator:profiles(display_name, phone))')
+      .select('response, push:pushes(*, creator:profiles!creator_id(display_name, phone))')
       .eq('recipient_id', userId),
   ])
 

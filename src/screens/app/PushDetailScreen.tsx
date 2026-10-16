@@ -392,7 +392,7 @@ export default function PushDetailScreen({ navigation, route }: Props) {
     const { data } = await supabase
       .from('pushes')
       .select(
-        '*, creator:profiles(phone, display_name), push_recipients(id, recipient_id, response, responded_at, profile:profiles(phone, display_name))'
+        '*, creator:profiles!creator_id(phone, display_name), push_recipients(id, recipient_id, response, responded_at, profile:profiles!recipient_id(phone, display_name))'
       )
       .eq('id', pushId)
       .single()

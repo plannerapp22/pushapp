@@ -21,7 +21,7 @@ phone app would try to reach 127.0.0.1 in the morning. Also stop the dev server 
 (On 16 Oct two sign-in requests hit the live auth endpoint before this was understood; both returned 401, nothing changed.)
 
 ## Heartbeat
-Last update: 2026-10-16T10:31:15Z
+Last update: 2026-10-16T10:43:30Z
 
 ## Tasks
 - [x] 0. Repair node_modules (npm ci) so Expo can run
@@ -46,5 +46,9 @@ Last update: 2026-10-16T10:31:15Z
 - Real iPhone checks (notifications, SMS invites, contacts)
 
 ## Log
+- BUG FIXED: Home list failed (HTTP 300, ambiguous profile relationship after new tables). Added explicit `profiles!creator_id` / `!sender_id` / `!recipient_id` hints. Regression test: `node scripts/api-smoke.mjs`.
+- Sign-in works on web (local). OTP boxes: pasting/auto-fill of a full 6-digit code is NOT handled (maxLength 1 on first box) -> TODO fix in task 5.
+- On web, Alert.alert is a no-op (RN web) - only affects browser testing, not iPhone; don't mistake silence for success.
+- Metro on this machine sometimes serves stale files; restart with `pkill -f "expo start"` then start with --clear.
 - First run OK (web): splash screen renders. Dev server: env EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:55321 + local anon key, `npx expo start --web --port 8081`; open http://localhost:8081 in built-in browser (first load ~60s).
 - 16 Oct: Old send-push-sms function deleted from live (approved by Ben). send-notifications deployed (live). Landing page live.

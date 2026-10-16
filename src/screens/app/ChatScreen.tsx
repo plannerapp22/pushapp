@@ -71,7 +71,7 @@ export default function ChatScreen({ navigation, route }: Props) {
   const loadMessages = useCallback(async () => {
     const { data } = await supabase
       .from('messages')
-      .select('*, sender:profiles(phone, display_name)')
+      .select('*, sender:profiles!sender_id(phone, display_name)')
       .eq('push_id', pushId)
       .order('created_at', { ascending: true })
     if (data) setMessages(data as Message[])
@@ -100,7 +100,7 @@ export default function ChatScreen({ navigation, route }: Props) {
           // Fetch with sender join for the new message
           const { data } = await supabase
             .from('messages')
-            .select('*, sender:profiles(phone, display_name)')
+            .select('*, sender:profiles!sender_id(phone, display_name)')
             .eq('id', payload.new.id)
             .single()
           if (data) {
