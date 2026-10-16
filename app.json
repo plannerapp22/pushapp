@@ -51,7 +51,8 @@
           "contactsPermission": "Push checks which of your contacts are already on Push. Phone numbers are scrambled (hashed) on your phone before they are sent, and we don't keep your address book."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-font"
     ],
     "extra": {
       "eas": {
