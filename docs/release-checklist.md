@@ -34,7 +34,7 @@ The phone build does NOT read your local `.env` (it is git-ignored). Add these o
 ```bash
 cd ~/Desktop/Projects/push
 eas env:create --name EXPO_PUBLIC_SUPABASE_URL --value "https://pgsdnysspbjofwldezok.supabase.co" --environment production --visibility plaintext
-eas env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<the anon/publishable key from your .env>" --environment production --visibility plaintext
+eas env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<the sb_publishable_ key from your .env>" --environment production --visibility plaintext
 eas env:create --name EXPO_PUBLIC_WEB_BASE_URL --value "https://push-web-blush.vercel.app" --environment production --visibility plaintext
 eas env:create --name EXPO_PUBLIC_SUPPORT_EMAIL --value "ben@haveaplan.xyz" --environment production --visibility plaintext
 ```
