@@ -6,7 +6,7 @@ Update the checkboxes and the Heartbeat line as you go, and commit after each ta
 ## Rules (from Ben)
 - Auto mode: make common-sense decisions. Plain-language notes. One commit per task.
 - NEVER: change the live Supabase or Vercel projects, push to GitHub, enter credentials, roll keys,
-  or change the bundle ID (Ben has not decided; leave `com.push.app`). Visual design polish is out of scope.
+  or change the bundle ID (Ben has not decided; leave `com.pushapp.app`). Visual design polish is out of scope.
 - Local only: `npx supabase start` (ports 553xx), tests via `npx supabase test db`, `npm test`, `node web/test/integration.mjs`.
 - If `supabase start` fails with memory errors, run `orbctl start` and retry; avoid `db reset` if possible.
 - Things that need Ben go in "Needs Ben" below, never attempted.
