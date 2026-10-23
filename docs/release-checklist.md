@@ -2,8 +2,8 @@
 
 ## Needs Ben (cannot be done from code)
 1. **Apple Developer account** (US$99/yr) - https://developer.apple.com/programs/ - needed for TestFlight.
-2. **Bundle ID decision** before the first build. Currently `com.haveaplan.push`; it is awkward to change later.
-   Apple bundle IDs are global, so `com.haveaplan.push` may already be taken: a personal one such as
+2. **Bundle ID decision** before the first build. Currently `co.pushfriends.app`; it is awkward to change later.
+   Apple bundle IDs are global, so `co.pushfriends.app` may already be taken: a personal one such as
    `com.<yourname>.push` is safer.
 3. ~~Support email~~ done: ben@haveaplan.xyz
    and set `EXPO_PUBLIC_SUPPORT_EMAIL` in `.env` / EAS.
