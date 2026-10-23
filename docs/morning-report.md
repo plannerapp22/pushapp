@@ -48,7 +48,7 @@ checks pass.
 6. **TestFlight**: decide the bundle ID, then follow `docs/release-checklist.md` (it now includes the exact EAS commands).
 
 ## Decisions still open
-- Bundle ID (you said leave it; it is still `co.pushfriends.app`).
+- Bundle ID (you said leave it; it is still `co.getpush.app`).
 - Whether to push the code to GitHub (the repo is public; I did not push).
 
 ## Things to know

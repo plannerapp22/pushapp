@@ -6,7 +6,7 @@
 - `npx expo export --platform web` fails: `Cannot find module '../../../export/embed/xcodeCompilerLogger'` inside `node_modules/@expo/cli`. Looks like a corrupt/partial install; try `rm -rf node_modules && npm ci`.
 
 ## App shape
-- Expo SDK 54 / RN 0.81. Bundle ID `co.pushfriends.app`. Dark UI.
+- Expo SDK 54 / RN 0.81. Bundle ID `co.getpush.app`. Dark UI.
 - Screens: auth (Splash, Phone, OTP, ContactsSync), app (Home 394, CreatePush 478, PushDetail 613, Chat 346, Profile 341, Activity stub 48 lines).
 - Supabase tables used by the client: `profiles`, `pushes`, `push_recipients`, `messages`. Chat is started manually via `pushes.chat_started`.
 - `src/lib/contacts.ts` hard-codes +61 normalisation (replace in Step 3).
