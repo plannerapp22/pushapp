@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications'
+import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 import { supabase } from './supabase'
 
@@ -36,7 +37,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
   let token: string | null = null
   try {
     const result = await Notifications.getExpoPushTokenAsync({
-      projectId: '29610115-ca12-4bd5-844e-daa828ff5fc6',
+      projectId: Constants.expoConfig?.extra?.eas?.projectId,
     })
     token = result.data
   } catch {

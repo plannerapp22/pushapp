@@ -30,7 +30,8 @@
       "permissions": [
         "android.permission.READ_CONTACTS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.WRITE_CONTACTS"
       ]
     },
     "web": {
@@ -56,8 +57,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "29610115-ca12-4bd5-844e-daa828ff5fc6"
+        "projectId": "d0b16fae-0244-4b84-a336-5c347f947e4c"
       }
-    }
+    },
+    "owner": "blucas27"
   }
 }
