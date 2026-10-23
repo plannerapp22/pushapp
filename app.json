@@ -13,7 +13,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pushapp.app",
+      "bundleIdentifier": "com.pushfriends.app",
       "infoPlist": {
         "NSContactsUsageDescription": "Push checks which of your contacts are already on Push. Phone numbers are scrambled (hashed) on your phone before they are sent, and we don't keep your address book.",
         "ITSAppUsesNonExemptEncryption": false
