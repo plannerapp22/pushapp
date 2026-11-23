@@ -31,6 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
 
 # typescript
@@ -39,3 +42,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Local Netlify folder
+.netlify
+.vercel

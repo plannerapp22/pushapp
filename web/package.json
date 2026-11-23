@@ -1,0 +1,6 @@
+{
+  "name": "push-web",
+  "private": true,
+  "type": "module",
+  "dependencies": { "libphonenumber-js": "^1.12.0" }
+}

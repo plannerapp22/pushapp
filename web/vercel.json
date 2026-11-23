@@ -1,0 +1,4 @@
+{
+  "rewrites": [{ "source": "/p/:token", "destination": "/api/page?token=:token" }],
+  "headers": [{ "source": "/p/:token", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }]
+}
